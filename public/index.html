@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name='theme-color' content='#8a5a3a'><link rel='manifest' href='manifest.webmanifest'><link rel='apple-touch-icon' href='icon-192.png'><meta name='apple-mobile-web-app-capable' content='yes'><meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-title' content='Buddies & Bites'><meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'>
+<title>Events by Buddies &amp; Bites – Wholesale Event &amp; Cake Decoration</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+:root{--blue:#8a5a3a;--blue-d:#6e4529;--yellow:#f0c24b;--orange:#a8741a;--green:#388e3c;--bg:#f6efe6;--acc:#8a5a3a;--card:#fff;--ink:#212121;--mute:#6b6f76;--line:#e0e0e0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1e2126;--ink:#eceef1;--mute:#a1a7b0;--line:#363b43;--blue:#5a3b25;--acc:#e0b552;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--card:#1e2126;--ink:#eceef1;--mute:#a1a7b0;--line:#363b43;--blue:#5a3b25;--acc:#e0b552;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+header{background:var(--blue);position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--blue);z-index:30}
+.bar{max-width:1280px;margin:auto;display:flex;align-items:center;gap:20px;padding:10px 16px}
+.logo{color:#fff;text-decoration:none;line-height:1.05;flex:none}
+.logo b{display:block;font-size:19px;font-style:italic;font-weight:700}
+.logo small{font-size:11px;color:var(--yellow);font-style:italic}
+.search{flex:1;display:flex;max-width:560px}
+.search input{flex:1;min-width:0;border:0;border-radius:2px 0 0 2px;padding:10px 14px;font:inherit;background:#fff;color:#212121}
+.search button{border:0;background:#fff;color:var(--blue);padding:0 14px;border-radius:0 2px 2px 0;font-weight:700}
+.nav{display:flex;gap:6px;margin-left:auto}
+.nav button{background:none;border:0;color:#fff;font-weight:500;padding:8px 12px}
+.nav .login{background:#fff;color:var(--blue);border-radius:2px;padding:7px 28px;font-weight:700}
+.cartbtn span{background:var(--yellow);color:#212121;border-radius:10px;padding:1px 7px;margin-left:4px;font-size:12px}
+.cats{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.cats div{max-width:1280px;margin:auto;display:flex;gap:6px;overflow-x:auto;padding:10px 12px}
+.cats button{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--ink);padding:4px 14px;font-weight:500;border-bottom:3px solid transparent}
+.cats button i{font-style:normal;font-size:30px}
+.cats button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+main{max-width:1280px;margin:auto;padding:12px}
+.hero{position:relative;border-radius:2px;overflow:hidden;height:230px;background:var(--card)}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 6%;opacity:0;transition:opacity .6s;color:#fff}
+.slide.on{opacity:1}
+.slide h2{margin:0 0 8px;font-size:clamp(22px,4vw,38px);line-height:1.1}
+.slide p{margin:0 0 14px;font-size:clamp(13px,1.6vw,17px)}
+.slide .cta{background:var(--yellow);color:#212121;border:0;padding:9px 22px;font-weight:700;border-radius:2px}
+.slide .big{font-size:clamp(70px,14vw,140px)}
+.dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.5)}
+.dots button[aria-current=true]{background:#fff;width:22px;border-radius:4px}
+.perks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.perks div{background:var(--card);padding:12px;text-align:center;font-weight:500}
+.perks small{display:block;color:var(--mute);font-weight:400}
+.sec{background:var(--card);margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.sec h3{margin:0;padding:14px 16px;font-size:20px;font-weight:500;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.sec h3 span{font-size:13px;color:var(--mute);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.p{padding:16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.p .img{height:150px;border-radius:4px;display:grid;place-items:center;font-size:72px;margin-bottom:8px}
+.p h4{margin:0;font-size:14px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rate{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px}
+.rate b{background:var(--green);color:#fff;padding:1px 6px;border-radius:3px;font-weight:500}
+.price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price strong{font-size:17px}.price s{color:var(--mute);font-size:13px}.price em{color:var(--green);font-style:normal;font-weight:500;font-size:13px}
+.moq{font-size:12px;color:var(--mute)}
+.add{margin-top:8px;background:var(--orange);color:#fff;border:0;border-radius:2px;padding:9px;font-weight:700}
+.add:hover{filter:brightness(.95)}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+.rowcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line)}
+.rowcats button{background:var(--card);border:0;padding:18px 8px;color:var(--ink);font-weight:500}
+.rowcats i{display:block;font-style:normal;font-size:44px;margin-bottom:4px}
+.bulk{background:linear-gradient(100deg,#6e4529,#a8741a);color:#fff;padding:26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.bulk h3{border:0;padding:0;display:block;font-size:24px}
+.bulk p{margin:4px 0 0}
+.bulk button{background:var(--yellow);border:0;padding:11px 26px;font-weight:700;border-radius:2px}
+footer{background:#3b2a1c;color:#e3d6c6;margin-top:20px;padding:28px 16px;font-size:13px}
+footer div{max-width:1280px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+footer h5{margin:0 0 8px;color:#c9b08a;font-size:12px;font-weight:500}
+footer p{margin:3px 0}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--card);box-shadow:-4px 0 18px rgba(0,0,0,.3);transform:translateX(105%);transition:transform .25s;z-index:40;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+#drawer.open{transform:none}
+#drawer header{position:static;display:flex;justify-content:space-between;padding:14px 16px;color:#fff;font-size:18px}
+#drawer header button{background:none;border:0;color:#fff;font-size:20px}
+#items{flex:1;overflow:auto;padding:8px 16px}
+.it{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.it i{font-style:normal;font-size:32px}.it div{flex:1}.it small{color:var(--mute)}
+.q{display:flex;align-items:center;gap:6px}.q button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tot{padding:14px 16px;border-top:1px solid var(--line);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.tot button{width:100%;margin-top:8px;background:var(--orange);color:#fff;border:0;padding:12px;font-weight:700;border-radius:2px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#212121;color:#fff;padding:10px 18px;border-radius:4px;opacity:0;transition:.25s;z-index:50;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.add:disabled{background:var(--mute);cursor:not-allowed}.two{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}.f{background:var(--card);padding:16px;display:flex;flex-direction:column;gap:8px}.f h4,.faq h4{margin:0 0 4px;font-size:16px;font-weight:500}.f input,.f select,.f textarea,.tot input,.tk textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--card);color:var(--ink);width:100%}.tk select,.tw select,.tw td input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:2px;background:var(--card);color:var(--ink)}.tw td input{width:90px}.tot input{margin-bottom:6px}.trk{display:flex;gap:8px}.trk .add{margin:0;padding:0 18px}.addf{flex-direction:row;flex-wrap:wrap}.addf>*{flex:1 1 150px}.faq{padding:16px}.faq details{border-bottom:1px solid var(--line);padding:8px 0}.faq summary{cursor:pointer;font-weight:500}.faq p{margin:6px 0 0;color:var(--mute)}.msg{padding:8px 12px;border-radius:6px;margin:6px 0;max-width:85%;background:var(--bg)}.msg.s{margin-left:auto;background:var(--yellow);color:#212121}.msg small{display:block;color:var(--mute)}.msg.s small{color:#5a4a1a}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{background:var(--card);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:2px;font-weight:500}.tabs button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}.tabs button:last-child{margin-left:auto}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}.stats div{background:var(--card);padding:14px}.stats b{display:block;font-size:24px;font-weight:500;color:var(--acc)}.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500;white-space:nowrap}.tk{padding:14px 16px;border-bottom:1px solid var(--line)}.tk .add{margin-top:6px}.gate{max-width:380px;margin:30px auto}.apb{background:var(--blue);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px}.apb button{background:none;border:1px solid #fff;color:#fff;padding:5px 10px;border-radius:2px;margin-left:6px}.an{display:flex;gap:4px;overflow-x:auto;background:var(--card);padding:6px 8px;position:sticky;top:0;z-index:5;box-shadow:0 1px 2px rgba(0,0,0,.12)}.an button{flex:none;border:0;background:none;color:var(--ink);padding:9px 14px;font-weight:500;border-bottom:3px solid transparent}.an button[aria-current=page]{color:var(--acc);border-color:var(--acc)}.pgb{padding:12px 0}.pend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}.pend button{background:var(--card);border:0;border-left:4px solid var(--yellow);padding:12px;text-align:left;color:var(--ink)}.pend b{display:block;font-size:22px;color:var(--acc)}.bar2{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}.bar2 i{display:block;height:10px;background:var(--yellow);border-radius:2px}.bar2 i.b{background:var(--blue)}.bar2 span{width:84px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}.poster{width:100%;max-height:150px;object-fit:cover;border-radius:4px}.pg{padding:16px}.pos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.oc{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.oc span{background:var(--card);border:1px dashed var(--acc);color:var(--acc);padding:8px 14px;font-weight:500}.tw td button{margin:2px 0}.tot textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--card);color:var(--ink);width:100%;margin-bottom:6px}.tot label{display:block;margin-bottom:6px}.f textarea{min-height:56px}@media (max-width:760px){.two{grid-template-columns:1fr}.nav .login,.nav .hide{display:none}.bar{flex-wrap:wrap;gap:10px}.search{order:3;flex-basis:100%;max-width:none}.perks{grid-template-columns:1fr 1fr}.hero{height:190px}.slide .big{display:none}}
+@media (prefers-reduced-motion:reduce){.slide,#drawer,#toast{transition:none}}
+</style>
+</head>
+<body>
+<header id='sitehdr'>
+  <div class="bar">
+    <a class="logo" href="#"><b>Events by Buddies &amp; Bites</b><small>Wholesale Decor &amp; Bakery Supplies</small></a>
+    <form class="search" id="sf" role="search"><input id="q" placeholder="Search for balloons, cake toppers, sprinkles and more" aria-label="Search products"><button type="submit">Search</button></form>
+    <nav class="nav">
+      <button class="login" id="login">Login</button>
+      <button class='hide' id='bulkq'>Bulk Quote</button><button data-go='account' id='acc'>Account</button><button data-go='support'>Support</button>
+      <button class="cartbtn" id="cartbtn">Cart<span id="cc">0</span></button>
+    </nav>
+  </div>
+</header>
+<div class='cats' id='vcats'><div id='catbar'></div></div>
+<main id='vshop'>
+  <section class="hero" id="hero" aria-label="Offers"></section>
+  <div class="perks">
+    <div>Wholesale prices<small>Better rates on every bulk tier</small></div>
+    <div>GST invoice<small>Claim input tax credit</small></div>
+    <div>Fast dispatch<small>Packed within 24 hours</small></div>
+    <div>Easy returns<small>On damaged or wrong items</small></div>
+  </div>
+  <div id='offers'></div><section class="sec"><h3>Shop by category</h3><div class="rowcats" id="rowcats"></div></section>
+  <section class="sec"><h3><b id="gtitle" style="font-weight:500">Best of wholesale</b><span id="gcount"></span></h3><div class="grid" id="grid"></div></section>
+  <section class="sec bulk"><div><h3>Buying for a bakery chain or event company?</h3><p>Get special rates on orders above ₹25,000 plus a dedicated account manager.</p></div><button id="bulk2">Request a bulk quote</button></section>
+</main>
+<main id='vsupport' hidden><section class='sec'><h3>Support desk<span>Raise a ticket or track an order</span></h3><div class='two'><form class='f' id='tf'><h4>Raise a ticket</h4><input id='tn' placeholder='Your name' required><input id='tc' placeholder='Phone or email' required><input id='to' placeholder='Order ID (optional), e.g. ORD-1001'><select id='tt' aria-label='Topic'></select><textarea id='tm' rows='4' placeholder='Describe your issue' required></textarea><button class='add'>Submit ticket</button></form><div class='f'><h4>Track a ticket or order</h4><div class='trk'><input id='ti' placeholder='TKT-1001 or ORD-1001'><button class='add' id='tgo' type='button'>Track</button></div><div id='tv'></div></div></div><div class='faq'><h4>Quick answers</h4><details><summary>How do I place a bulk order?</summary><p>Add each product at its minimum pack quantity, then place the order from your cart. You get an order ID straight away.</p></details><details><summary>How do I track my order?</summary><p>Enter your order ID in Track a ticket or order above to see its current status.</p></details><details><summary>What if an item arrives damaged or wrong?</summary><p>Raise a ticket with your order ID and a short description. Our team replies on the ticket.</p></details><details><summary>Can I get special rates for large orders?</summary><p>Raise a ticket under Bulk pricing and we will send you a quote.</p></details></div></section></main>
+<main id='vaccount' hidden><div id='acv'></div></main>
+<footer id='sitefoot'><div>
+  <section><h5>About</h5><p>About us</p><p>Careers</p><p>Contact us</p></section>
+  <section><h5>Buy with us</h5><p>Wholesale pricing</p><p>Bulk orders</p><p>Shipping &amp; delivery</p></section>
+  <section><h5>Help</h5><p><a href='#support' style='color:inherit'>Support desk</a></p><p>Payments</p><p>Returns</p><p>FAQ</p></section>
+  <section><h5>Events by Buddies &amp; Bites</h5><p>Wholesale supplier of event, celebration and cake decoration items.</p><p>Install this app: on Android choose Install app in the browser menu. On iPhone tap Share, then Add to Home Screen.</p></section>
+</div></footer>
+
+<aside id="drawer" aria-label="Cart">
+  <header style="background:var(--blue)"><span>Your cart</span><button id="close" aria-label="Close cart">✕</button></header>
+  <div id="items"></div>
+  <div class='tot'><div id='ck'></div><div style="display:flex;justify-content:space-between;font-size:16px"><span>Total</span><strong id="tot">₹0</strong></div><button id="checkout">Place wholesale order</button></div>
+</aside>
+<div id="toast" role="status"></div>
+
+<script>
+var CATS=[["all","🛍️","All"],["balloons","🎈","Balloons & Banners"],["toppers","🎂","Cake Toppers"],["candles","🕯️","Candles"],["edible","🍬","Edible Decor"],["packaging","📦","Boards & Boxes"],["props","🎉","Party Props"],["tools","🧁","Piping & Tools"]];
+var P=[
+["Foil Happy Birthday Banner, Gold (Pack of 12)","balloons","🎊",89,149,4.4,812,12,"#fff3c4"],
+["Latex Balloons Metallic Assorted, 100 pcs","balloons","🎈",179,299,4.3,1530,6,"#ffd9e0"],
+["Balloon Arch Garland Kit, 16 ft","balloons","🌈",349,599,4.5,640,6,"#d9ecff"],
+["Acrylic Cake Topper Mix, Wedding & Birthday","toppers","🎂",59,120,4.2,420,24,"#f5e1ff"],
+["Rose Gold Glitter Cake Toppers (Set of 25)","toppers","✨",99,199,4.6,977,12,"#ffe6e0"],
+["Birthday Candles Spiral, 24 pcs","candles","🕯️",29,59,4.1,2210,36,"#fff0d0"],
+["Number Candles 0–9, Pearl Finish","candles","🔢",19,45,4.3,1380,50,"#e0f5ea"],
+["Rainbow Sprinkles Jimmies, 1 kg","edible","🍬",260,399,4.5,3150,10,"#ffdede"],
+["Edible Gold Leaf Flakes, 25 g","edible","🌟",449,799,4.4,310,6,"#fff6bf"],
+["Fondant Ready-to-Roll, White, 1 kg","edible","🍥",190,285,4.4,1740,12,"#f0f0ff"],
+["Cake Drum Board Silver, 10 inch (Pack of 20)","packaging","⚪",320,480,4.3,905,5,"#e8ecf0"],
+["Window Cake Box 10×10×5 in (Pack of 50)","packaging","📦",899,1399,4.5,1260,2,"#f7e9d7"],
+["Photo Booth Props, Party Pack of 36","props","🥳",129,249,4.2,550,12,"#ffe3f1"],
+["Fairy Light Curtain Backdrop, 3 m","props","💡",249,449,4.4,730,10,"#e7e2ff"],
+["Piping Bags Disposable, 100 pcs","tools","🧁",149,249,4.5,4120,10,"#ffe9d6"],
+["Nozzle Set Stainless Steel, 24 pcs with Coupler","tools","🔧",199,349,4.3,2010,8,"#dff1f5"]
+].map(function(a,i){return{id:i,n:a[0],c:a[1],e:a[2],p:a[3],m:a[4],r:a[5],rv:a[6],moq:a[7],bg:a[8],s:600}});
+var cart={},cat='all',term='';function esc(s){return String(s).replace(/[&<>']/g,c=>'&#'+c.charCodeAt(0)+';')}function day(o){const d=new Date(Date.now()-(o||0)*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}function now(){return new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}var DB=(function(){try{return JSON.parse(localStorage.getItem('bb_db'))||{}}catch(e){return{}}})();DB.o=DB.o||[];DB.t=DB.t||[];if(DB.p)P=DB.p;function save(){try{DB.p=P;localStorage.setItem('bb_db',JSON.stringify(DB))}catch(e){}}
+function $(s){return document.querySelector(s)}
+function inr(n){return "₹"+n.toLocaleString("en-IN")}
+function toast(t){var x=$("#toast");x.textContent=t;x.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){x.classList.remove("show")},1800)}
+function setCat(c){cat=c;term="";$("#q").value="";render();document.getElementById("grid").scrollIntoView({behavior:"smooth",block:"start"})}
+function bars(){
+  $("#catbar").innerHTML=CATS.map(function(c){return '<button data-c="'+c[0]+'" aria-pressed="'+(c[0]===cat)+'"><i>'+c[1]+'</i>'+c[2]+'</button>'}).join("");
+  $("#rowcats").innerHTML=CATS.slice(1).map(function(c){return '<button data-c="'+c[0]+'"><i>'+c[1]+'</i>'+c[2]+'</button>'}).join("");
+}
+function render(){
+  bars();
+  var l=P.filter(function(p){return(cat==="all"||p.c===cat)&&(!term||p.n.toLowerCase().indexOf(term)>-1)&&!p.off});
+  var name=(CATS.filter(function(c){return c[0]===cat})[0]||[])[2];
+  $("#gtitle").textContent=term?'Results for “'+term+'”':(cat==="all"?"Best of wholesale":name);
+  $("#gcount").textContent=l.length+" items";
+  $("#grid").innerHTML=l.length?l.map(function(p){
+    var off=Math.round((p.m-p.p)/p.m*100);
+    return '<article class="p"><div class="img" style="background:'+p.bg+'" aria-hidden="true">'+p.e+'</div><h4>'+p.n+'</h4>'+(p.rv?'<div class="rate"><b>'+p.r+' ★</b>('+p.rv.toLocaleString("en-IN")+')</div>':'<div class="rate">New arrival</div>')+'<div class="price"><strong>'+inr(p.p)+'</strong><s>'+inr(p.m)+'</s><em>'+off+'% off</em></div><div class="moq">Wholesale rate per pack · Min. order '+p.moq+' packs</div><button class="add" data-a="'+p.id+'"'+(p.s<p.moq?' disabled>Out of stock':'>Add '+p.moq+' packs')+'</button></article>'
+  }).join(""):'<div class="empty">No products match your search. Try another word or pick a category.</div>';
+}
+function drawCart(){
+  var ids=Object.keys(cart),n=0,t=0;
+  $("#items").innerHTML=ids.length?ids.map(function(id){var p=P[id],q=cart[id];n+=q;t+=q*p.p;
+    return '<div class="it"><i>'+p.e+'</i><div>'+p.n+'<br><small>'+inr(p.p)+' × '+q+' packs</small></div><div class="q"><button data-d="'+id+'" aria-label="Fewer">−</button>'+q+'<button data-u="'+id+'" aria-label="More">+</button></div></div>'}).join(""):'<div class="empty">Your cart is empty. Add items to start a wholesale order.</div>';
+  $("#cc").textContent=n;$("#tot").textContent=inr(t);
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button");if(!t)return;
+  if(t.dataset.c)setCat(t.dataset.c);
+  else if(t.dataset.go){location.hash=t.dataset.go}
+  else if(t.dataset.a){var p=P[t.dataset.a];if(p.s-(cart[p.id]||0)<p.moq)return toast('Only '+p.s+' packs in stock');cart[p.id]=(cart[p.id]||0)+p.moq;drawCart();toast(p.moq+" packs added to cart")}
+  else if(t.dataset.u){cart[t.dataset.u]+=P[t.dataset.u].moq;drawCart()}
+  else if(t.dataset.d){var k=t.dataset.d;cart[k]-=P[k].moq;if(cart[k]<=0)delete cart[k];drawCart()}
+});
+$("#cartbtn").onclick=function(){$("#drawer").classList.add("open")};
+$("#close").onclick=function(){$("#drawer").classList.remove("open")};
+$('#checkout').onclick=function(){var ids=Object.keys(cart),n=$('#cn').value.trim(),ph=$('#cp').value.trim();if(!ids.length)return toast('Add items to your cart first');if(!n||!ph)return toast('Enter your name and phone number');var it=ids.map(function(i){return{id:+i,n:P[i].n,q:cart[i],p:P[i].p}}),t=0;it.forEach(function(x){t+=x.q*x.p;P[x.id].s-=x.q});var o={id:'ORD-'+(1001+DB.o.length),cust:n,ph:ph,items:it,total:t,st:'New',at:now(),d:day(0)};DB.o.unshift(o);cart={};save();drawCart();render();$('#items').innerHTML='<div class="empty">Order <b>'+o.id+'</b> placed for '+inr(t)+'. Keep this ID to track it in the Support desk.</div>'};
+$("#login").onclick=function(){toast("Login opens here once accounts are connected")};
+$("#bulkq").onclick=$("#bulk2").onclick=function(){location.hash='account'};
+$("#sf").onsubmit=function(e){e.preventDefault();term=$("#q").value.trim().toLowerCase();cat="all";render()};
+var S=[["Birthday season sale","Flat 40% off on balloons and banners in bulk","linear-gradient(100deg,#5c3a22,#a8741a)","🎈"],["Bakery essentials","Sprinkles, fondant and piping tools at trade rates","linear-gradient(100deg,#7a4e2d,#b8862b)","🧁"],["Event-ready decor","Backdrops, props and lights for planners","linear-gradient(100deg,#4a2f1c,#8a5a3a)","🎉"]],si=0;
+$("#hero").innerHTML=S.map(function(s,i){return '<div class="slide'+(i?'':' on')+'" style="background:'+s[2]+'"><div><h2>'+s[0]+'</h2><p>'+s[1]+'</p><button class="cta" data-c="'+["balloons","edible","props"][i]+'">Shop now</button></div><div class="big" aria-hidden="true">'+s[3]+'</div></div>'}).join("")+'<div class="dots">'+S.map(function(s,i){return '<button data-s="'+i+'" aria-label="Slide '+(i+1)+'" aria-current="'+(i===0)+'"></button>'}).join("")+'</div>';
+function go(i){si=i;var sl=document.querySelectorAll(".slide"),d=document.querySelectorAll(".dots button");sl.forEach(function(x,j){x.classList.toggle("on",j===i)});d.forEach(function(x,j){x.setAttribute("aria-current",j===i)})}
+$("#hero").addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(b)go(+b.dataset.s)});
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(function(){go((si+1)%S.length)},4500);
+render();drawCart();
+</script>
+<script>
+(()=>{
+const TP=['Order status','Payment','Damaged or wrong item','Bulk pricing','Other'];
+const opts=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
+const thread=t=>t.m.map(m=>`<div class='msg ${m.f}'>${esc(m.t)}<small>${m.f==='s'?'Support':'Customer'} · ${m.at}</small></div>`).join('');
+const find=(l,id)=>l.filter(x=>x.id===id)[0];
+function sup(){const s=$('#tt');if(!s.options.length)s.innerHTML=opts(TP,'')}
+function track(){const v=$('#ti').value.trim().toUpperCase(),t=find(DB.t,v),r=find(DB.o,v);
+$('#tv').innerHTML=t?`<p><b>${t.id}</b> · ${esc(t.tp)} · Status: <b>${t.st}</b></p>${thread(t)}<textarea id='fu' rows='2' placeholder='Add a message'></textarea><button class='add' data-fu='${t.id}'>Send message</button>`:r?`<p><b>${r.id}</b> placed ${r.at} · Status: <b>${r.st}</b></p><p>${r.items.map(x=>esc(x.n)+' × '+x.q).join('<br>')}</p><p>Total ${inr(r.total)}</p>`:`<p class='moq'>No ticket or order found with that ID. Check the ID and try again.</p>`}
+$('#tf').onsubmit=e=>{e.preventDefault();const t={id:'TKT-'+(1001+DB.t.length),cust:$('#tn').value.trim(),ct:$('#tc').value.trim(),ord:$('#to').value.trim(),tp:$('#tt').value,st:'Open',at:now(),m:[{f:'c',t:$('#tm').value.trim(),at:now()}]};DB.t.unshift(t);save();e.target.reset();$('#ti').value=t.id;track();toast('Ticket '+t.id+' created')};
+$('#vsupport').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tgo')track();else if(b.dataset.fu){const t=find(DB.t,b.dataset.fu),v=$('#fu').value.trim();if(v){t.m.push({f:'c',t:v,at:now()});if(t.st==='Resolved')t.st='Open';save();track()}}});
+function route(){let h=location.hash.slice(1);if(h!=='support'&&h!=='account')h='shop';['shop','support','account'].forEach(v=>$('#v'+v).hidden=v!==h);$('#vcats').hidden=h!=='shop';if(h==='support')sup();if(h==='account'&&window.accRoute)accRoute();scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+})();
+</script>
+<script>
+(()=>{
+DB.v=DB.v||{};DB.u=DB.u||[];DB.q=DB.q||[];DB.of=DB.of||[];DB.po=DB.po||[];DB.l=DB.l||[];
+const hit=k=>{try{if(sessionStorage.getItem('v_'+k))return;sessionStorage.setItem('v_'+k,1)}catch(e){}const v=DB.v[day(0)]=DB.v[day(0)]||{f:0,b:0};v[k]++;save()};
+const strip=()=>{const of=DB.of.filter(o=>o.on);$('#offers').innerHTML=(of.length?`<div class='oc'>${of.map(o=>`<span>${esc(o.t)} · Use code <b>${esc(o.c)}</b> · ${o.d}% off</span>`).join('')}</div>`:'')+(DB.po.length?`<div class='pos'>${DB.po.map(p=>`<img class='poster' alt='${esc(p.t)}' src='${p.s}'>`).join('')}</div>`:'')};
+hit('f');strip();
+$('#sitefoot').insertAdjacentHTML('beforeend',`<p style='max-width:1280px;margin:14px auto 0'>Store visitors today: ${(DB.v[day(0)]||{f:0}).f}</p>`);
+})();
+</script>
+<script>
+(()=>{
+const R=n=>Math.round(n*100)/100,GS=/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/,find=(l,id)=>l.filter(x=>x.id===id)[0];
+DB.u=DB.u||[];DB.q=DB.q||[];
+const gr=p=>(p.g||18)/100,rt=(o,x)=>o.bulk&&x.b?x.b:x.p,BB={tx:o=>{let b=0,t=0;o.items.forEach(x=>{const v=x.q*rt(o,x);b+=v;t+=v*gr(P[x.id])});t=R(t);return{b,t,tot:b+t}},paid:o=>(o.pay||[]).reduce((s,x)=>s+x.a,0)};BB.due=o=>R(BB.tx(o).tot-BB.paid(o));
+let ME=null;try{ME=find(DB.u,localStorage.getItem('bb_me'))||null}catch(e){}
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const ck=()=>{const m=ME;$('#ck').innerHTML=m?`<p class='moq'>Ordering as <b>${esc(m.name)}</b> · ${esc(m.ph)}${m.bulk?'<br>Bulk rates apply automatically on your invoice.':''}</p><input id='cg' placeholder='GST number (optional)' value='${esc(m.gst||'')}' maxlength='15'><textarea id='cs' rows='2' placeholder='Shipping address'>${esc(m.ship||'')}</textarea><label class='moq'><input type='checkbox' id='csame' ${!m.bill||m.bill===m.ship?'checked':''} style='width:auto'> Billing address same as shipping</label><textarea id='cb' rows='2' placeholder='Billing address' ${!m.bill||m.bill===m.ship?'hidden':''}>${esc(m.bill||'')}</textarea>`:`<p class='moq'>Sign in or create an account to place your order.</p><button class='add' data-go='account' style='width:100%;margin:0 0 8px'>Sign in or create account</button>`};
+const setMe=u=>{ME=u;try{u?localStorage.setItem('bb_me',u.id):localStorage.removeItem('bb_me')}catch(e){}$('#acc').textContent=u?u.name.split(' ')[0]:'Account';ck()};
+const drawAcc=()=>{const a=$('#acv');
+if(!ME){a.innerHTML=`<section class='sec'><h3>My account<span>Sign in or create an account to place orders and see your history</span></h3><div class='two'><div class='f'><h4>Sign in</h4><input id='lp' placeholder='Phone number' aria-label='Phone'><input id='lw' type='password' placeholder='Password' aria-label='Password'><button class='add' data-ac='login'>Sign in</button></div><div class='f'><h4>Create account</h4><input id='sn' placeholder='Business or customer name'><input id='sp' placeholder='Phone number'><input id='sw' type='password' placeholder='Password (6+ characters)'><input id='sg' placeholder='GST number (optional)' maxlength='15'><textarea id='ss' rows='2' placeholder='Shipping address'></textarea><textarea id='sb' rows='2' placeholder='Billing address (leave blank if same)'></textarea><button class='add' data-ac='signup'>Create account</button></div></div></section>`;return}
+const my=DB.o.filter(o=>o.uid===ME.id),lv=my.filter(o=>o.st!=='Cancelled'),bl=lv.reduce((s,o)=>s+BB.tx(o).tot,0),pd=lv.reduce((s,o)=>s+BB.paid(o),0),q=DB.q.filter(x=>x.uid===ME.id)[0];
+const enq=ME.bulk?`<div class='pg'>You are approved for bulk rates. They are applied automatically on your invoices.</div>`:q&&q.st==='Pending'?`<div class='pg'>Your bulk enquiry ${q.id} is with our team. We will update your pricing once it is approved.</div>`:`<div class='f'>${q&&q.st==='Rejected'?`<p class='moq'>Your last enquiry was not approved. You can send a new one.</p>`:''}<textarea id='qm' rows='3' placeholder='What do you need? Products, packs per month, delivery city'></textarea><button class='add' data-ac='enq'>Send bulk enquiry</button></div>`;
+a.innerHTML=`<div class='stats'><div>Orders<b>${my.length}</b></div><div>Total billed<b>${inr(R(bl))}</b></div><div>Paid<b>${inr(R(pd))}</b></div><div>Balance due<b>${inr(R(bl-pd))}</b></div><div>Pricing<b style='font-size:16px'>${ME.bulk?'Bulk rates':'Retail rates'}</b></div></div><section class='sec'><h3>My details<span>${esc(ME.name)} · ${esc(ME.ph)}</span></h3><div class='f'><input id='mg' placeholder='GST number (optional)' value='${esc(ME.gst||'')}' maxlength='15'><textarea id='ms' rows='2' placeholder='Shipping address'>${esc(ME.ship||'')}</textarea><textarea id='mb' rows='2' placeholder='Billing address'>${esc(ME.bill||'')}</textarea><button class='add' data-ac='saveme'>Save details</button><button data-ac='logout'>Sign out</button></div></section><section class='sec'><h3>Bulk orders<span>Get bulk rates on your invoices</span></h3>${enq}</section><section class='sec'><h3>My order history<span>${my.length} orders</span></h3>${my.length?`<div class='tw'><table><tr><th>Order</th><th>Placed</th><th>Items</th><th>Rates</th><th>Billed</th><th>Paid</th><th>Due</th><th>Status</th></tr>${my.map(o=>`<tr><td>${o.id}</td><td>${o.at}</td><td><details><summary>${o.items.length} items</summary>${o.items.map(x=>esc(x.n)+' × '+x.q).join('<br>')}</details></td><td>${o.bulk?'Bulk':'Retail'}</td><td>${inr(BB.tx(o).tot)}</td><td>${inr(BB.paid(o))}</td><td>${inr(BB.due(o))}</td><td>${o.st}</td></tr>`).join('')}</table></div>`:`<div class='empty'>No orders yet. Orders you place appear here.</div>`}</section>`};
+$('#vaccount').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.dataset.ac)return;const d=b.dataset.ac,g=i=>$('#'+i).value.trim();
+if(d==='login'){const u=DB.u.filter(x=>x.ph===g('lp'))[0];if(!u||u.h!==await sha(g('lw')+u.ph))return toast('Phone or password is incorrect');setMe(u);drawAcc()}
+else if(d==='signup'){const n=g('sn'),p=g('sp'),w=g('sw'),gs=g('sg').toUpperCase(),s=g('ss');if(!n||!p||w.length<6||!s)return toast('Enter name, phone, address and a 6+ character password');if(gs&&!GS.test(gs))return toast('Enter a valid 15-character GST number or leave it blank');if(DB.u.some(x=>x.ph===p))return toast('This phone number already has an account');const u={id:'C'+Date.now(),name:n,ph:p,h:await sha(w+p),gst:gs,ship:s,bill:g('sb')||s,bulk:false,at:now()};DB.u.push(u);save();setMe(u);drawAcc();toast('Account created')}
+else if(d==='logout'){setMe(null);drawAcc()}
+else if(d==='saveme'){const gs=g('mg').toUpperCase();if(gs&&!GS.test(gs))return toast('Enter a valid 15-character GST number or leave it blank');ME.gst=gs;ME.ship=g('ms');ME.bill=g('mb');save();ck();toast('Details saved')}
+else if(d==='enq'){const m=g('qm');if(!m)return toast('Tell us what you need');DB.q.unshift({id:'ENQ-'+(1001+DB.q.length),uid:ME.id,name:ME.name,ph:ME.ph,msg:m,st:'Pending',at:now()});save();drawAcc();toast('Bulk enquiry sent')}});
+$('#ck').addEventListener('change',e=>{if(e.target.id==='csame')$('#cb').hidden=e.target.checked});
+$('#drawer').addEventListener('click',e=>{if(e.target.closest('[data-go]'))$('#drawer').classList.remove('open')});
+$('#cartbtn').addEventListener('click',ck);
+$('#login').onclick=()=>{location.hash='account'};
+$('#checkout').onclick=()=>{if(!ME)return toast('Sign in or create an account to place an order');const ids=Object.keys(cart);if(!ids.length)return toast('Add items to your cart first');const g=i=>$('#'+i).value.trim(),gs=g('cg').toUpperCase(),sh=g('cs'),bl=$('#csame').checked?sh:g('cb');if(!sh||!bl)return toast('Enter your shipping and billing address');if(gs&&!GS.test(gs))return toast('Enter a valid 15-character GST number or leave it blank');const it=ids.map(i=>({id:+i,n:P[i].n,q:cart[i],p:P[i].p,b:P[i].b||0}));it.forEach(x=>{P[x.id].s-=x.q});const o={id:'ORD-'+(1001+DB.o.length),uid:ME.id,cust:ME.name,ph:ME.ph,gst:gs,ship:sh,bill:bl,bulk:!!ME.bulk,items:it,total:it.reduce((s,x)=>s+x.q*x.p,0),st:'New',at:now(),d:day(0)};ME.gst=gs;ME.ship=sh;ME.bill=bl;DB.o.unshift(o);cart={};save();drawCart();render();$('#items').innerHTML=`<div class='empty'>Order <b>${o.id}</b> placed. Track it under My account.</div>`};
+addEventListener('storage',e=>{if(e.key!=='bb_db'||!e.newValue)return;try{Object.assign(DB,JSON.parse(e.newValue));P=DB.p;ME=ME?find(DB.u,ME.id)||null:null;render();drawCart();drawAcc();ck()}catch(x){}});
+window.accRoute=drawAcc;setMe(ME);
+dispatchEvent(new Event('hashchange'));
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>

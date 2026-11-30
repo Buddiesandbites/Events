@@ -1,0 +1,33 @@
+{
+  "name": "buddies-admin",
+  "productName": "Buddies Admin",
+  "version": "1.0.0",
+  "description": "Events by Buddies & Bites admin app for Windows",
+  "main": "main.js",
+  "author": "Events by Buddies & Bites",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.buddiesandbites.admin",
+    "productName": "Buddies Admin",
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "app/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
