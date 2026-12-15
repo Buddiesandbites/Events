@@ -145,6 +145,7 @@ footer h5{color:#e5c98f;letter-spacing:.1em;text-transform:uppercase}
 @media(prefers-reduced-motion:reduce){.p,.add,.rowcats button{transition:none}}
 
 </style>
+<script src="api-client.js"></script>
 </head>
 <body>
 <header id='sitehdr'>
@@ -216,6 +217,16 @@ function bars(){
   $("#catbar").innerHTML=CATS.map(function(c){return '<button data-c="'+c[0]+'" aria-pressed="'+(c[0]===cat)+'"><i>'+c[1]+'</i>'+c[2]+'</button>'}).join("");
   $("#rowcats").innerHTML=CATS.slice(1).map(function(c){return '<button data-c="'+c[0]+'"><i>'+c[1]+'</i>'+c[2]+'</button>'}).join("");
 }
+async function refreshStore(){
+ const d=await BBApi.store();
+ P=[];(d.products||[]).forEach(p=>{P[p.id]={id:p.id,n:p.name,c:p.cat,e:p.emoji,p:+p.retail,m:+p.mrp,b:0,pc:0,g:+p.gst,moq:+p.moq,bg:'#f7ecd9',s:+p.stock,r:0,rv:0}});
+ DB.of=(d.offers||[]).map(o=>({id:o.id,t:o.title,c:o.code,d:+o.pct,on:true}));
+ DB.po=(d.posters||[]).map(p=>({id:p.id,t:p.title,s:p.src}));
+ render();drawCart();
+ const of=DB.of.filter(o=>o.on);
+ $('#offers').innerHTML=(of.length?'<div class="oc">'+of.map(o=>'<span>'+esc(o.t)+' · Use code <b>'+esc(o.c)+'</b> · '+o.d+'% off</span>').join('')+'</div>':'')+(DB.po.length?'<div class="pos">'+DB.po.map(p=>'<img class="poster" alt="'+esc(p.t)+'" src="'+p.s+'">').join('')+'</div>':'');
+ return d;
+}
 function render(){
   bars();
   var l=P.filter(function(p){return(cat==="all"||p.c===cat)&&(!term||p.n.toLowerCase().indexOf(term)>-1)&&!p.off});
@@ -253,6 +264,7 @@ function go(i){si=i;var sl=document.querySelectorAll(".slide"),d=document.queryS
 $("#hero").addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(b)go(+b.dataset.s)});
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(function(){go((si+1)%S.length)},4500);
 render();drawCart();
+refreshStore().catch(()=>{});
 </script>
 <script>
 (()=>{
@@ -263,8 +275,8 @@ const find=(l,id)=>l.filter(x=>x.id===id)[0];
 function sup(){const s=$('#tt');if(!s.options.length)s.innerHTML=opts(TP,'')}
 function track(){const v=$('#ti').value.trim().toUpperCase(),t=find(DB.t,v),r=find(DB.o,v);
 $('#tv').innerHTML=t?`<p><b>${t.id}</b> · ${esc(t.tp)} · Status: <b>${t.st}</b></p>${thread(t)}<textarea id='fu' rows='2' placeholder='Add a message'></textarea><button class='add' data-fu='${t.id}'>Send message</button>`:r?`<p><b>${r.id}</b> placed ${r.at} · Status: <b>${r.st}</b></p><p>${r.items.map(x=>esc(x.n)+' × '+x.q).join('<br>')}</p><p>Total ${inr(r.total)}</p>`:`<p class='moq'>No ticket or order found with that ID. Check the ID and try again.</p>`}
-$('#tf').onsubmit=e=>{e.preventDefault();const t={id:'TKT-'+(1001+DB.t.length),cust:$('#tn').value.trim(),ct:$('#tc').value.trim(),ord:$('#to').value.trim(),tp:$('#tt').value,st:'Open',at:now(),m:[{f:'c',t:$('#tm').value.trim(),at:now()}]};DB.t.unshift(t);save();e.target.reset();$('#ti').value=t.id;track();toast('Ticket '+t.id+' created')};
-$('#vsupport').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tgo')track();else if(b.dataset.fu){const t=find(DB.t,b.dataset.fu),v=$('#fu').value.trim();if(v){t.m.push({f:'c',t:v,at:now()});if(t.st==='Resolved')t.st='Open';save();track()}}});
+$('#tf').onsubmit=async e=>{e.preventDefault();const name=$('#tn').value.trim(),contact=$('#tc').value.trim(),orderId=$('#to').value.trim(),topic=$('#tt').value,message=$('#tm').value.trim();if(!message)return toast('Describe your issue');try{const t=await BBApi.customer('/api/tickets',{method:'POST',body:JSON.stringify({name,contact,orderId,topic,message})});if(localStorage.getItem('bb_customer_token'))await loadCustomerData();else{DB.t.unshift({id:t.id,cust:name,ct:contact,ord:orderId,tp:topic,st:'Open',at:now(),m:[{f:'c',t:message,at:now()}]})}e.target.reset();$('#ti').value=t.id;track();toast('Ticket '+t.id+' created')}catch(x){toast(x.message||'Could not create ticket')}};
+$('#vsupport').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tgo')track();else if(b.dataset.fu){const v=$('#fu').value.trim();if(v){try{await BBApi.customer('/api/ticket-reply',{method:'POST',body:JSON.stringify({id:b.dataset.fu,text:v})});await loadCustomerData();track()}catch(x){toast(x.message||'Could not send message')}}}});
 function route(){let h=location.hash.slice(1);if(h!=='support'&&h!=='account')h='shop';['shop','support','account'].forEach(v=>$('#v'+v).hidden=v!==h);$('#vcats').hidden=h!=='shop';if(h==='support')sup();if(h==='account'&&window.accRoute)accRoute();scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 })();
@@ -282,8 +294,17 @@ $('#sitefoot').insertAdjacentHTML('beforeend',`<p style='max-width:1280px;margin
 (()=>{
 const R=n=>Math.round(n*100)/100,GS=/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/,find=(l,id)=>l.filter(x=>x.id===id)[0];
 DB.u=DB.u||[];DB.q=DB.q||[];
-const gr=p=>(p.g||18)/100,rt=(o,x)=>o.bulk&&x.b?x.b:x.p,BB={tx:o=>{let b=0,t=0;o.items.forEach(x=>{const v=x.q*rt(o,x);b+=v;t+=v*gr(P[x.id])});t=R(t);return{b,t,tot:b+t}},paid:o=>(o.pay||[]).reduce((s,x)=>s+x.a,0)};BB.due=o=>R(BB.tx(o).tot-BB.paid(o));
-let ME=null;try{ME=find(DB.u,localStorage.getItem('bb_me'))||null}catch(e){}
+const gr=p=>(p.g||18)/100,rt=(o,x)=>o.bulk&&x.b?x.b:x.p,BB={tx:o=>{if(o.total!=null)return{b:+o.taxable||0,t:+o.gstAmount||0,tot:+o.total};let b=0,t=0;o.items.forEach(x=>{const v=x.q*rt(o,x);b+=v;t+=v*gr(P[x.id])});t=R(t);return{b,t,tot:b+t}},paid:o=>(o.pay||[]).reduce((s,x)=>s+x.a,0)};BB.due=o=>R(BB.tx(o).tot-BB.paid(o));
+let ME=null;
+async function loadCustomerData(){
+ const d=await BBApi.customer('/api/me');
+ ME=d.user?{id:d.user.id,name:d.user.name,ph:d.user.phone,gst:d.user.gstin,ship:d.user.ship,bill:d.user.bill,bulk:!!d.user.bulk}:null;
+ DB.u=ME?[ME]:[];
+ DB.o=(d.orders||[]).map(o=>({id:o.id,uid:ME.id,cust:ME.name,ph:ME.ph,gst:o.gstin,ship:o.ship,bill:o.bill,bulk:!!o.bulk,items:(o.items||[]).map(x=>({id:x.id,n:x.name,q:+x.qty,p:+x.retail||+x.rate,b:+x.rate,g:+x.gst})),total:+o.total,taxable:+o.taxable,gstAmount:+o.gst,st:o.status,at:o.day,d:o.day,pay:+o.paid?[{a:+o.paid}]:[]}));
+ DB.t=(d.tickets||[]).map(t=>({id:t.id,uid:ME.id,tp:t.topic,st:t.status,m:t.thread||[]}));
+ DB.q=(d.enquiries||[]).map(q=>({id:q.id,uid:ME.id,msg:q.message,st:q.status}));
+ save();setMe(ME);drawAcc();return d;
+}
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const ck=()=>{const m=ME;$('#ck').innerHTML=m?`<p class='moq'>Ordering as <b>${esc(m.name)}</b> · ${esc(m.ph)}${m.bulk?'<br>Bulk rates apply automatically on your invoice.':''}</p><input id='cg' placeholder='GST number (optional)' value='${esc(m.gst||'')}' maxlength='15'><textarea id='cs' rows='2' placeholder='Shipping address'>${esc(m.ship||'')}</textarea><label class='moq'><input type='checkbox' id='csame' ${!m.bill||m.bill===m.ship?'checked':''} style='width:auto'> Billing address same as shipping</label><textarea id='cb' rows='2' placeholder='Billing address' ${!m.bill||m.bill===m.ship?'hidden':''}>${esc(m.bill||'')}</textarea>`:`<p class='moq'>Sign in or create an account to place your order.</p><button class='add' data-go='account' style='width:100%;margin:0 0 8px'>Sign in or create account</button>`};
 const setMe=u=>{ME=u;try{u?localStorage.setItem('bb_me',u.id):localStorage.removeItem('bb_me')}catch(e){}$('#acc').textContent=u?u.name.split(' ')[0]:'Account';ck()};
@@ -293,18 +314,19 @@ const my=DB.o.filter(o=>o.uid===ME.id),lv=my.filter(o=>o.st!=='Cancelled'),bl=lv
 const enq=ME.bulk?`<div class='pg'>You are approved for bulk rates. They are applied automatically on your invoices.</div>`:q&&q.st==='Pending'?`<div class='pg'>Your bulk enquiry ${q.id} is with our team. We will update your pricing once it is approved.</div>`:`<div class='f'>${q&&q.st==='Rejected'?`<p class='moq'>Your last enquiry was not approved. You can send a new one.</p>`:''}<textarea id='qm' rows='3' placeholder='What do you need? Products, packs per month, delivery city'></textarea><button class='add' data-ac='enq'>Send bulk enquiry</button></div>`;
 a.innerHTML=`<div class='stats'><div>Orders<b>${my.length}</b></div><div>Total billed<b>${inr(R(bl))}</b></div><div>Paid<b>${inr(R(pd))}</b></div><div>Balance due<b>${inr(R(bl-pd))}</b></div><div>Pricing<b style='font-size:16px'>${ME.bulk?'Bulk rates':'Retail rates'}</b></div></div><section class='sec'><h3>My details<span>${esc(ME.name)} · ${esc(ME.ph)}</span></h3><div class='f'><input id='mg' placeholder='GST number (optional)' value='${esc(ME.gst||'')}' maxlength='15'><textarea id='ms' rows='2' placeholder='Shipping address'>${esc(ME.ship||'')}</textarea><textarea id='mb' rows='2' placeholder='Billing address'>${esc(ME.bill||'')}</textarea><button class='add' data-ac='saveme'>Save details</button><button data-ac='logout'>Sign out</button></div></section><section class='sec'><h3>Bulk orders<span>Get bulk rates on your invoices</span></h3>${enq}</section><section class='sec'><h3>My order history<span>${my.length} orders</span></h3>${my.length?`<div class='tw'><table><tr><th>Order</th><th>Placed</th><th>Items</th><th>Rates</th><th>Billed</th><th>Paid</th><th>Due</th><th>Status</th></tr>${my.map(o=>`<tr><td>${o.id}</td><td>${o.at}</td><td><details><summary>${o.items.length} items</summary>${o.items.map(x=>esc(x.n)+' × '+x.q).join('<br>')}</details></td><td>${o.bulk?'Bulk':'Retail'}</td><td>${inr(BB.tx(o).tot)}</td><td>${inr(BB.paid(o))}</td><td>${inr(BB.due(o))}</td><td>${o.st}</td></tr>`).join('')}</table></div>`:`<div class='empty'>No orders yet. Orders you place appear here.</div>`}</section>`};
 $('#vaccount').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.dataset.ac)return;const d=b.dataset.ac,g=i=>$('#'+i).value.trim();
-if(d==='login'){const u=DB.u.filter(x=>x.ph===g('lp'))[0];if(!u||u.h!==await sha(g('lw')+u.ph))return toast('Phone or password is incorrect');setMe(u);drawAcc()}
-else if(d==='signup'){const n=g('sn'),p=g('sp'),w=g('sw'),gs=g('sg').toUpperCase(),s=g('ss');if(!n||!p||w.length<6||!s)return toast('Enter name, phone, address and a 6+ character password');if(gs&&!GS.test(gs))return toast('Enter a valid 15-character GST number or leave it blank');if(DB.u.some(x=>x.ph===p))return toast('This phone number already has an account');const u={id:'C'+Date.now(),name:n,ph:p,h:await sha(w+p),gst:gs,ship:s,bill:g('sb')||s,bulk:false,at:now()};DB.u.push(u);save();setMe(u);drawAcc();toast('Account created')}
-else if(d==='logout'){setMe(null);drawAcc()}
-else if(d==='saveme'){const gs=g('mg').toUpperCase();if(gs&&!GS.test(gs))return toast('Enter a valid 15-character GST number or leave it blank');ME.gst=gs;ME.ship=g('ms');ME.bill=g('mb');save();ck();toast('Details saved')}
-else if(d==='enq'){const m=g('qm');if(!m)return toast('Tell us what you need');DB.q.unshift({id:'ENQ-'+(1001+DB.q.length),uid:ME.id,name:ME.name,ph:ME.ph,msg:m,st:'Pending',at:now()});save();drawAcc();toast('Bulk enquiry sent')}});
+if(d==='login'){try{await BBApi.login({phone:g('lp'),password:g('lw')});await loadCustomerData();toast('Signed in successfully')}catch(x){toast(x.message||'Phone or password is incorrect')}}
+else if(d==='signup'){const name=g('sn'),phone=g('sp'),password=g('sw'),gstin=g('sg').toUpperCase(),ship=g('ss'),bill=g('sb')||ship;if(!name||!phone||password.length<6||!ship)return toast('Enter name, phone, address and a 6+ character password');if(gstin&&!GS.test(gstin))return toast('Enter a valid 15-character GST number or leave it blank');try{await BBApi.signup({name,phone,password,gstin,ship,bill});await loadCustomerData();toast('Account created')}catch(x){toast(x.message||'Could not create account')}}
+else if(d==='logout'){BBApi.logoutCustomer();ME=null;DB.u=[];DB.o=[];DB.t=[];DB.q=[];setMe(null);drawAcc()}
+else if(d==='saveme'){const gstin=g('mg').toUpperCase(),ship=g('ms'),bill=g('mb');if(gstin&&!GS.test(gstin))return toast('Enter a valid 15-character GST number or leave it blank');try{await BBApi.customer('/api/me',{method:'PUT',body:JSON.stringify({gstin,ship,bill})});await loadCustomerData();ck();toast('Details saved')}catch(x){toast(x.message||'Could not save details')}}
+else if(d==='enq'){const message=g('qm');if(!message)return toast('Tell us what you need');try{await BBApi.customer('/api/enquiries',{method:'POST',body:JSON.stringify({message})});await loadCustomerData();drawAcc();toast('Bulk enquiry sent')}catch(x){toast(x.message||'Could not send enquiry')}}});
 $('#ck').addEventListener('change',e=>{if(e.target.id==='csame')$('#cb').hidden=e.target.checked});
 $('#drawer').addEventListener('click',e=>{if(e.target.closest('[data-go]'))$('#drawer').classList.remove('open')});
 $('#cartbtn').addEventListener('click',ck);
 $('#login').onclick=()=>{location.hash='account'};
-$('#checkout').onclick=()=>{if(!ME)return toast('Sign in or create an account to place an order');const ids=Object.keys(cart);if(!ids.length)return toast('Add items to your cart first');const g=i=>$('#'+i).value.trim(),gs=g('cg').toUpperCase(),sh=g('cs'),bl=$('#csame').checked?sh:g('cb');if(!sh||!bl)return toast('Enter your shipping and billing address');if(gs&&!GS.test(gs))return toast('Enter a valid 15-character GST number or leave it blank');const it=ids.map(i=>({id:+i,n:P[i].n,q:cart[i],p:P[i].p,b:P[i].b||0}));it.forEach(x=>{P[x.id].s-=x.q});const o={id:'ORD-'+(1001+DB.o.length),uid:ME.id,cust:ME.name,ph:ME.ph,gst:gs,ship:sh,bill:bl,bulk:!!ME.bulk,items:it,total:it.reduce((s,x)=>s+x.q*x.p,0),st:'New',at:now(),d:day(0)};ME.gst=gs;ME.ship=sh;ME.bill=bl;DB.o.unshift(o);cart={};save();drawCart();render();$('#items').innerHTML=`<div class='empty'>Order <b>${o.id}</b> placed. Track it under My account.</div>`};
+$('#checkout').onclick=async()=>{if(!ME)return toast('Sign in or create an account to place an order');const ids=Object.keys(cart);if(!ids.length)return toast('Add items to your cart first');const g=i=>$('#'+i).value.trim(),gstin=g('cg').toUpperCase(),ship=g('cs'),bill=$('#csame').checked?ship:g('cb');if(!ship||!bill)return toast('Enter your shipping and billing address');if(gstin&&!GS.test(gstin))return toast('Enter a valid 15-character GST number or leave it blank');const items=ids.map(i=>({id:+i,qty:cart[i]}));try{const result=await BBApi.customer('/api/orders',{method:'POST',body:JSON.stringify({gstin,ship,bill,items})});cart={};drawCart();await loadCustomerData();await refreshStore();$('#items').innerHTML=`<div class='empty'>Order <b>${result.id}</b> placed. Track it under My account.</div>`}catch(x){toast(x.message||'Could not place order')}};
 addEventListener('storage',e=>{if(e.key!=='bb_db'||!e.newValue)return;try{Object.assign(DB,JSON.parse(e.newValue));P=DB.p;ME=ME?find(DB.u,ME.id)||null:null;render();drawCart();drawAcc();ck()}catch(x){}});
 window.accRoute=drawAcc;setMe(ME);
+try{if(localStorage.getItem('bb_customer_token'))loadCustomerData().catch(()=>{setMe(null)})}catch(e){}
 dispatchEvent(new Event('hashchange'));
 })();
 </script>
