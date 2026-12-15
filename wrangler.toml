@@ -1,7 +1,7 @@
 name = "events-by-buddies-and-bites"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
-account_id = "557050ed29134ecb65cc37e69233e13d"
+account_id = "557059ed29134ecb65cc37e69233e13d"
 
 [assets]
 directory = "./public"
@@ -11,4 +11,4 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "events"
-database_id = "abba7fcf-28df-42eb-9b03-144b31c5ada3"
+database_id = "abbc7fef-28df-42eb-9b03-144b31c5ada3"
