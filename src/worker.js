@@ -226,6 +226,7 @@ async function route(req, env, u) {
       const o = await one('SELECT * FROM orders WHERE id=?', b.id);
       if (!o) return J({ error: 'Order not found' }, 404);
       const total = money(o).total, rounded = +amount.toFixed(2);
+      if (rounded <= 0) return J({ error: 'Payment must be at least 0.01' }, 400);
       const saved = await run('INSERT INTO payments(order_id,amount,created) SELECT ?,?,? WHERE ? <= ? - COALESCE((SELECT SUM(amount) FROM payments WHERE order_id=?),0)', b.id, rounded, now(), rounded, total, b.id);
       if (!(saved.meta?.changes > 0)) return J({ error: 'Payment exceeds the outstanding order balance' }, 400);
     }
