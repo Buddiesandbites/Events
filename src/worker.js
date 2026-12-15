@@ -141,20 +141,34 @@ async function route(req, env, u) {
     const g = (b.gstin || '').toUpperCase();
     if (g && !GS.test(g)) return J({ error: 'Enter a valid 15-character GST number or leave it blank' }, 400);
     if (!b.ship || !b.bill) return J({ error: 'Shipping and billing addresses are required' }, 400);
+    // Merge duplicate cart lines and reject invalid quantities before checking stock.
+    const requested = new Map();
+    for (const l of Array.isArray(b.items) ? b.items : []) {
+      const pid = Number(l.id), qty = Number(l.qty);
+      if (!Number.isSafeInteger(pid) || !Number.isSafeInteger(qty) || qty <= 0) return J({ error: 'Invalid product or quantity' }, 400);
+      requested.set(pid, (requested.get(pid) || 0) + qty);
+    }
     const items = [];
-    for (const l of b.items || []) {
-      const r = await one('SELECT * FROM products WHERE id=? AND hidden=0', l.id), n = Math.floor(+l.qty);
+    for (const [pid, n] of requested) {
+      const r = await one('SELECT * FROM products WHERE id=? AND hidden=0', pid);
       if (!r || n < r.moq || n > r.stock) return J({ error: `Check the quantity for ${r ? r.name : 'an item'}` }, 400);
       // Bulk rate is applied here, on the server, only for customers approved as bulk buyers.
       items.push({ id: r.id, name: r.name, qty: n, rate: U.bulk && r.bulk > 0 ? r.bulk : r.retail, retail: r.retail, gst: r.gst });
     }
     if (!items.length) return J({ error: 'Your cart is empty' }, 400);
     const oid = id('ORD');
-    await D.batch([
-      q('INSERT INTO orders(id,user_id,name,phone,gstin,ship,bill,bulk,items,status,day,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', oid, U.id, U.name, U.phone, g, b.ship, b.bill, U.bulk ? 1 : 0, JSON.stringify(items), 'New', day(), now()),
-      ...items.map(x => q('UPDATE products SET stock=stock-? WHERE id=?', x.qty, x.id)),
-      q('UPDATE users SET gstin=?,ship=?,bill=? WHERE id=?', g, b.ship, b.bill, U.id)
+    // The order insert rechecks every stock quantity inside the same D1 batch transaction.
+    // If another checkout consumed stock after the read above, no order or stock update occurs.
+    const stockGuard = items.map(() => 'EXISTS (SELECT 1 FROM products WHERE id=? AND hidden=0 AND stock>=?)').join(' AND ');
+    const guardArgs = items.flatMap(x => [x.id, x.qty]);
+    const batch = await D.batch([
+      q(`INSERT INTO orders(id,user_id,name,phone,gstin,ship,bill,bulk,items,status,day,created)
+        SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${stockGuard}`,
+        oid, U.id, U.name, U.phone, g, b.ship, b.bill, U.bulk ? 1 : 0, JSON.stringify(items), 'New', day(), now(), ...guardArgs),
+      ...items.map(x => q('UPDATE products SET stock=stock-? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', x.qty, x.id, oid)),
+      q('UPDATE users SET gstin=?,ship=?,bill=? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', g, b.ship, b.bill, U.id, oid)
     ]);
+    if (!batch[0]?.meta?.changes) return J({ error: 'Stock changed while placing your order. Please refresh your cart and try again.' }, 409);
     return J({ id: oid });
   }
   if (p === '/api/enquiries' && m === 'POST') {
@@ -181,7 +195,7 @@ async function route(req, env, u) {
     const k = p.slice(11);
     if (k === 'product') {
       const v = [b.name, b.cat, b.emoji || '🎁', +b.retail, +b.mrp || +b.retail, +b.bulk || 0, +b.purchase || 0, b.gst == null ? 18 : +b.gst, +b.moq || 1, +b.stock || 0, b.hidden ? 1 : 0];
-      if (b.id) await run('UPDATE products SET name=?,cat=?,emoji=?,retail=?,mrp=?,bulk=?,purchase=?,gst=?,moq=?,stock=?,hidden=? WHERE id=?', ...v, b.id);
+      if (b.id !== undefined && b.id !== null && b.id !== '') await run('UPDATE products SET name=?,cat=?,emoji=?,retail=?,mrp=?,bulk=?,purchase=?,gst=?,moq=?,stock=?,hidden=? WHERE id=?', ...v, b.id);
       else await run('INSERT INTO products(name,cat,emoji,retail,mrp,bulk,purchase,gst,moq,stock,hidden) VALUES(?,?,?,?,?,?,?,?,?,?,?)', ...v);
     } else if (k === 'status') {
       const o = await one('SELECT * FROM orders WHERE id=?', b.id);
