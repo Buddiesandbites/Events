@@ -89,6 +89,7 @@ footer p{margin:3px 0}
 @media (prefers-reduced-motion:reduce){.slide,#drawer,#toast{transition:none}}
 .apb a{color:#fff;border:1px solid #fff;padding:5px 10px;border-radius:2px;margin-left:6px;text-decoration:none}
 </style>
+<script src="../api-client.js"></script>
 </head>
 <body>
 <main id='vadmin'><div id='ab'></div></main>
@@ -200,6 +201,5 @@ addEventListener('hashchange',admRoute);admRoute();
 addEventListener('storage',e=>{if(e.key!=='bb_db'||!e.newValue)return;try{Object.assign(DB,JSON.parse(e.newValue));P=DB.p;draw()}catch(x){}});
 })();
 </script>
-<script src="../api-client.js"></script>
 </body>
 </html>
