@@ -23,7 +23,7 @@
     getBase: base,
     request,
     store: () => request('/api/store'),
-    signup: body => request('/api/signup', json('POST', body)),
+    signup: async body => { const r = await request('/api/signup', json('POST', body)); try { if (r.token) localStorage.setItem(CUSTOMER_KEY, r.token); } catch (_) {} return r; },
     login: async body => { const r = await request('/api/login', json('POST', body)); try { localStorage.setItem(CUSTOMER_KEY, r.token); } catch (_) {} return r; },
     customer: (path, options) => request(path, { ...(options || {}), token: (options && options.token) || (function(){try{return localStorage.getItem(CUSTOMER_KEY)||''}catch(_){return ''}})() }),
     logoutCustomer() { try { localStorage.removeItem(CUSTOMER_KEY); } catch (_) {} },
