@@ -176,7 +176,7 @@ $('#vadmin').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='a
 $('#vadmin').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.dataset.do)return;const d=b.dataset.do,id=b.dataset.id,g=i=>$('#'+i).value.trim();
 if(d==='saveapi'){BBApi.setBase(g('apiurl'));toast('API URL saved for this browser');return}
 if(d==='login'){try{await BBApi.adminLogin(g('apin'));await loadAdminData();ok=true;hit('b');draw()}catch(x){toast(x.message||'Sign in failed')}}
-else if(d==='logout'){const token=sessionStorage.getItem('bb_admin_token')||'';try{await fetch('/api/admin/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(x){}ok=false;try{sessionStorage.removeItem('bb_admin_token');sessionStorage.removeItem('adm')}catch(x){}draw()}
+else if(d==='logout'){try{await BBApi.adminLogout()}catch(x){}ok=false;try{sessionStorage.removeItem('adm')}catch(x){}draw()}
 else if(d==='hide'){try{P[id].off=!P[id].off;await writeProduct(P[id]);render();draw()}catch(x){toast(x.message||'Could not update product')}}
 else if(d==='addp'){const n=g('an'),pr=+g('ap');if(!n||!pr)return toast('Enter a name and price');try{await BBApi.admin('/api/admin/product',{name:n,cat:g('ac'),emoji:g('ae')||'🎁',retail:pr,mrp:+g('am')||pr,bulk:+g('ab')||0,purchase:+g('apc')||0,moq:+g('aq')||1,stock:+g('as')||0,gst:+g('ag')||18,hidden:false});await loadAdminData();render();draw();toast('Product added')}catch(x){toast(x.message||'Could not add product')}}
 else if(d==='recv'){const qty=+g('rq'+id),cost=+g('rc'+id);if(!qty)return toast('Enter the packs received');try{await BBApi.admin('/api/admin/receive',{id,qty,cost});await loadAdminData();render();draw();toast('Stock updated')}catch(x){toast(x.message||'Could not update stock')}}
