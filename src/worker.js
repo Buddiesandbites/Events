@@ -128,7 +128,7 @@ async function route(req, env, u) {
     const pay = {}; for (const r of await all('SELECT order_id,SUM(amount) s FROM payments GROUP BY order_id')) pay[r.order_id] = r.s;
     const orders = (await all('SELECT * FROM orders WHERE user_id=? ORDER BY created DESC', U.id)).map(o => ({
       id: o.id, day: o.day, status: o.status, bulk: !!o.bulk, gstin: o.gstin, ship: o.ship, bill: o.bill,
-      items: JSON.parse(o.items).map(x => ({ name: x.name, qty: x.qty, rate: x.rate })), ...money(o), paid: pay[o.id] || 0
+      items: JSON.parse(o.items).map(x => ({ id: x.id, name: x.name, qty: x.qty, rate: x.rate, retail: x.retail, gst: x.gst })), ...money(o), paid: pay[o.id] || 0
     }));
     return J({
       user: await one('SELECT id,name,phone,gstin,ship,bill,bulk FROM users WHERE id=?', U.id), orders,
