@@ -141,7 +141,7 @@ const apiProduct=p=>({id:p.id,name:p.n,cat:p.c,emoji:p.e,retail:+p.p,mrp:+p.m||+
 async function loadAdminData(){
  if(!apiReady())throw Error('Shared API client did not load');
  const d=await BBApi.admin('/api/admin/all');
- P=(d.products||[]).map(p=>({id:p.id,n:p.name,c:p.cat,e:p.emoji,p:+p.retail,m:+p.mrp,b:+p.bulk,pc:+p.purchase,g:+p.gst,moq:+p.moq,s:+p.stock,off:!!p.hidden,r:0,rv:0,bg:'#f7ecd9'}));
+ P=[];(d.products||[]).forEach(p=>{P[p.id]={id:p.id,n:p.name,c:p.cat,e:p.emoji,p:+p.retail,m:+p.mrp,b:+p.bulk,pc:+p.purchase,g:+p.gst,moq:+p.moq,s:+p.stock,off:!!p.hidden,r:0,rv:0,bg:'#f7ecd9'}});
  DB.o=(d.orders||[]).map(o=>({id:o.id,uid:o.user_id,cust:o.name,ph:o.phone,gst:o.gstin,ship:o.ship,bill:o.bill,bulk:!!o.bulk,items:(o.items||[]).map(x=>({id:x.id,n:x.name,q:+x.qty,p:+x.retail||+x.rate,b:+x.rate})),total:+o.total||0,st:o.status,at:o.created,d:o.day,pay:(d.payments||[]).filter(x=>x.order_id===o.id).map(x=>({a:+x.amount,at:x.created}))}));
  DB.u=(d.users||[]).map(u=>({id:u.id,name:u.name,ph:u.phone,gst:u.gstin,ship:u.ship,bill:u.bill,bulk:!!u.bulk}));
  DB.t=(d.tickets||[]).map(t=>({id:t.id,uid:t.user_id,cust:t.name,ct:t.contact,tp:t.topic,ord:t.order_id,st:t.status,m:t.thread||[]}));
