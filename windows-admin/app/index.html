@@ -182,5 +182,6 @@ addEventListener('hashchange',admRoute);admRoute();
 addEventListener('storage',e=>{if(e.key!=='bb_db'||!e.newValue)return;try{Object.assign(DB,JSON.parse(e.newValue));P=DB.p;draw()}catch(x){}});
 })();
 </script>
+<script src="../../public/api-client.js"></script>
 </body>
 </html>
