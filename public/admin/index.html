@@ -136,6 +136,24 @@ ST=['New','Confirmed','Packed','Shipped','Delivered','Cancelled'],TS=['Open','In
 let ok=false,sel='';try{ok=sessionStorage.getItem('adm')==='1'}catch(e){}
 const hit=k=>{try{if(sessionStorage.getItem('v_'+k))return;sessionStorage.setItem('v_'+k,1)}catch(e){}const v=DB.v[day(0)]=DB.v[day(0)]||{f:0,b:0};v[k]++;save()};
 const strip=()=>{};
+const apiReady=()=>!!(window.BBApi&&typeof BBApi.admin==='function');
+const apiProduct=p=>({id:p.id,name:p.n,cat:p.c,emoji:p.e,retail:+p.p,mrp:+p.m||+p.p,bulk:+p.b||0,purchase:+p.pc||0,gst:+p.g||18,moq:+p.moq||1,stock:+p.s||0,hidden:!!p.off});
+async function loadAdminData(){
+ if(!apiReady())throw Error('Shared API client did not load');
+ const d=await BBApi.admin('/api/admin/all');
+ P=(d.products||[]).map(p=>({id:p.id,n:p.name,c:p.cat,e:p.emoji,p:+p.retail,m:+p.mrp,b:+p.bulk,pc:+p.purchase,g:+p.gst,moq:+p.moq,s:+p.stock,off:!!p.hidden,r:0,rv:0,bg:'#f7ecd9'}));
+ DB.o=(d.orders||[]).map(o=>({id:o.id,uid:o.user_id,cust:o.name,ph:o.phone,gst:o.gstin,ship:o.ship,bill:o.bill,bulk:!!o.bulk,items:(o.items||[]).map(x=>({id:x.id,n:x.name,q:+x.qty,p:+x.retail||+x.rate,b:+x.rate})),total:+o.total||0,st:o.status,at:o.created,d:o.day,pay:(d.payments||[]).filter(x=>x.order_id===o.id).map(x=>({a:+x.amount,at:x.created}))}));
+ DB.u=(d.users||[]).map(u=>({id:u.id,name:u.name,ph:u.phone,gst:u.gstin,ship:u.ship,bill:u.bill,bulk:!!u.bulk}));
+ DB.t=(d.tickets||[]).map(t=>({id:t.id,uid:t.user_id,cust:t.name,ct:t.contact,tp:t.topic,ord:t.order_id,st:t.status,m:t.thread||[]}));
+ DB.q=(d.enquiries||[]).map(q=>({id:q.id,uid:q.user_id,name:q.name,ph:q.phone,msg:q.message,st:q.status}));
+ DB.of=(d.offers||[]).map(o=>({id:o.id,t:o.title,c:o.code,d:+o.pct,on:!!o.active}));
+ DB.po=(d.posters||[]).map(p=>({id:p.id,t:p.title,s:p.src}));
+ DB.l=(d.ledger||[]).map(x=>({id:x.id,k:x.kind,t:x.note,a:+x.amount,at:x.created}));
+ DB.v={};(d.visits||[]).forEach(v=>{const x=DB.v[v.day]=DB.v[v.day]||{f:0,b:0};x[v.kind]=+v.n});
+ try{DB.p=P;localStorage.setItem('bb_db',JSON.stringify(DB))}catch(_){}
+}
+async function writeProduct(p){await BBApi.admin('/api/admin/product',apiProduct(p));await loadAdminData()}
+
 const dash=()=>{const td=day(0),v=DB.v[td]||{f:0,b:0},o=live(),dues=o.reduce((s,x)=>s+Math.max(0,due(x)),0),pe=DB.o.filter(x=>pend.includes(x.st)),op=DB.t.filter(t=>t.st!=='Resolved'),lw=P.filter(low),unp=o.filter(x=>due(x)>0);
 return `<div class='stats'><div>Orders today<b>${DB.o.filter(x=>od(x)===td).length}</b></div><div>Billed (incl. GST)<b>${inr(R(o.reduce((s,x)=>s+tx(x).tot,0)))}</b></div><div>Outstanding dues<b>${inr(R(dues))}</b></div><div>Est. gross profit<b>${inr(R(o.reduce((s,x)=>s+x.items.reduce((a,i)=>a+(P[i.id].pc?i.q*(rt(x,i)-P[i.id].pc):0),0),0)))}</b></div><div>Store visitors today<b>${v.f}</b></div><div>Admin opens today<b>${v.b}</b></div></div><div class='pend'><button data-go='admin-orders'><b>${pe.filter(x=>x.st==='New').length}</b>New orders</button><button data-go='admin-orders'><b>${pe.filter(x=>x.st!=='New').length}</b>To pack or dispatch</button><button data-go='admin-tickets'><b>${op.length}</b>Open tickets</button><button data-go='admin-stock'><b>${lw.length}</b>Low stock items</button><button data-go='admin-billing'><b>${unp.length}</b>Unpaid invoices</button><button data-go='admin-bulk'><b>${DB.q.filter(x=>x.st==='Pending').length}</b>Bulk enquiries</button></div>`+sec('Pending orders',tbl(['Order','Customer','Status','Total'],pe.slice(0,8).map(x=>[x.id,esc(x.cust),x.st,inr(tx(x).tot)]),'No pending orders.'))+sec('Open tickets',tbl(['Ticket','Customer','Topic','Status'],op.slice(0,6).map(t=>[t.id,esc(t.cust),esc(t.tp),t.st]),'No open tickets.'))+sec('Low stock',tbl(['Product','In stock'],lw.slice(0,8).map(p=>[esc(p.n),p.s+' packs']),'Stock levels look healthy.'))+sec('Use the admin on your phone',`<div class='pg'><p>Open this portal in your phone’s browser. Android: tap Install app, or use the browser menu and choose Add to Home screen. iPhone: tap Share, then Add to Home Screen.</p></div>`)};
 const orders=()=>sec('All orders',tbl(['Order','Customer','Items','Total (incl. GST)','Placed','Status'],DB.o.map(o=>[o.id,`${esc(o.cust)}<br><small>${esc(o.ph)}</small>`,`<details><summary>${o.items.length} items</summary>${o.items.map(x=>esc(x.n)+' × '+x.q).join('<br>')}</details><details><summary>Address and GST</summary>Ship: ${esc(o.ship||'-')}<br>Bill: ${esc(o.bill||'-')}<br>GSTIN: ${esc(o.gst||'-')}${o.bulk?'<br><b>Bulk rates</b>':''}</details>`,inr(tx(o).tot),o.at,`<select data-ch='os' data-id='${o.id}' aria-label='Order status'>${opts(ST,o.st)}</select>`]),'No orders yet. Orders placed in the store appear here.'),DB.o.length+' total');
@@ -155,7 +173,7 @@ const draw=()=>{const a=$('#ab');if(!ok){a.innerHTML=`<section class='sec gate'>
 window.admRoute=()=>{if(ok)hit('b');draw()};window.BB={tx,paid,due};
 $('#vadmin').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='apin')$('#vadmin [data-do=login]').click()});
 $('#vadmin').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.dataset.do)return;const d=b.dataset.do,id=b.dataset.id,g=i=>$('#'+i).value.trim();
-if(d==='login'){try{const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:g('apin')})}),z=await r.json();if(!r.ok)throw Error(z.error||'Sign in failed');try{sessionStorage.setItem('bb_admin_token',z.token)}catch(x){}ok=true;hit('b');draw()}catch(x){toast(x.message||'Sign in failed')}}
+if(d==='login'){try{await BBApi.adminLogin(g('apin'));await loadAdminData();ok=true;hit('b');draw()}catch(x){toast(x.message||'Sign in failed')}}
 else if(d==='logout'){const token=sessionStorage.getItem('bb_admin_token')||'';try{await fetch('/api/admin/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(x){}ok=false;try{sessionStorage.removeItem('bb_admin_token');sessionStorage.removeItem('adm')}catch(x){}draw()}
 else if(d==='hide'){P[id].off=!P[id].off;save();render();draw()}
 else if(d==='addp'){const n=g('an'),pr=+g('ap');if(!n||!pr)return toast('Enter a name and price');P.push({id:P.length,n,c:g('ac'),e:g('ae')||'🎁',p:pr,m:+g('am')||pr,r:0,rv:0,b:+g('ab')||0,pc:+g('apc')||0,moq:+g('aq')||1,bg:'#f7ecd9',s:+g('as')||0,g:+g('ag')||18});save();render();draw();toast('Product added')}
