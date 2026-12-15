@@ -217,6 +217,16 @@ function bars(){
   $("#catbar").innerHTML=CATS.map(function(c){return '<button data-c="'+c[0]+'" aria-pressed="'+(c[0]===cat)+'"><i>'+c[1]+'</i>'+c[2]+'</button>'}).join("");
   $("#rowcats").innerHTML=CATS.slice(1).map(function(c){return '<button data-c="'+c[0]+'"><i>'+c[1]+'</i>'+c[2]+'</button>'}).join("");
 }
+async function refreshStore(){
+ const d=await BBApi.store();
+ P=[];(d.products||[]).forEach(p=>{P[p.id]={id:p.id,n:p.name,c:p.cat,e:p.emoji,p:+p.retail,m:+p.mrp,b:0,pc:0,g:+p.gst,moq:+p.moq,bg:'#f7ecd9',s:+p.stock,r:0,rv:0}});
+ DB.of=(d.offers||[]).map(o=>({id:o.id,t:o.title,c:o.code,d:+o.pct,on:true}));
+ DB.po=(d.posters||[]).map(p=>({id:p.id,t:p.title,s:p.src}));
+ render();drawCart();
+ const of=DB.of.filter(o=>o.on);
+ $('#offers').innerHTML=(of.length?'<div class="oc">'+of.map(o=>'<span>'+esc(o.t)+' · Use code <b>'+esc(o.c)+'</b> · '+o.d+'% off</span>').join('')+'</div>':'')+(DB.po.length?'<div class="pos">'+DB.po.map(p=>'<img class="poster" alt="'+esc(p.t)+'" src="'+p.s+'">').join('')+'</div>':'');
+ return d;
+}
 function render(){
   bars();
   var l=P.filter(function(p){return(cat==="all"||p.c===cat)&&(!term||p.n.toLowerCase().indexOf(term)>-1)&&!p.off});
@@ -254,6 +264,7 @@ function go(i){si=i;var sl=document.querySelectorAll(".slide"),d=document.queryS
 $("#hero").addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(b)go(+b.dataset.s)});
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(function(){go((si+1)%S.length)},4500);
 render();drawCart();
+refreshStore().catch(()=>{});
 </script>
 <script>
 (()=>{
