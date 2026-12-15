@@ -3,8 +3,8 @@
   'use strict';
   const ADMIN_KEY = 'bb_admin_token', CUSTOMER_KEY = 'bb_customer_token';
   const base = () => {
-    try { return (localStorage.getItem('bb_api_base') || w.BB_API_BASE || '').replace(/\\/+$/, ''); }
-    catch (_) { return (w.BB_API_BASE || '').replace(/\\/+$/, ''); }
+    try { let s = localStorage.getItem('bb_api_base') || w.BB_API_BASE || ''; while (s.endsWith('/')) s = s.slice(0, -1); return s; }
+    catch (_) { let s = w.BB_API_BASE || ''; while (s.endsWith('/')) s = s.slice(0, -1); return s; }
   };
   async function request(path, options) {
     const o = options || {}, headers = new Headers(o.headers || {});
@@ -19,7 +19,7 @@
   }
   const json = (method, body, token) => ({ method, body: JSON.stringify(body || {}), token });
   const api = {
-    setBase(url) { try { localStorage.setItem('bb_api_base', String(url || '').replace(/\\/+$/, '')); } catch (_) {} },
+    setBase(url) { try { let s = String(url || ''); while (s.endsWith('/')) s = s.slice(0, -1); localStorage.setItem('bb_api_base', s); } catch (_) {} },
     getBase: base,
     request,
     store: () => request('/api/store'),
