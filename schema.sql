@@ -11,3 +11,4 @@ CREATE TABLE IF NOT EXISTS visits(day TEXT, kind TEXT, n INTEGER DEFAULT 0, PRIM
 CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, note TEXT, amount REAL, created TEXT);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets(user_id);
+CREATE TABLE IF NOT EXISTS admin_sessions(token TEXT PRIMARY KEY, created TEXT);

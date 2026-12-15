@@ -2,7 +2,12 @@
 // Public routes expose only retail data. Bulk and purchase prices, other customers' data and
 // all admin actions stay server-side and need the ADMIN_TOKEN secret.
 const GS = /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/;
-const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json' } });
+const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: {
+  'content-type': 'application/json',
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET,POST,PUT,OPTIONS',
+  'access-control-allow-headers': 'Authorization,Content-Type'
+} });
 const now = () => new Date().toISOString();
 const day = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10); // India time (UTC+5:30)
 const id = p => p + '-' + crypto.randomUUID().slice(0, 6).toUpperCase();
@@ -21,6 +26,12 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     if (!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET,POST,PUT,OPTIONS',
+      'access-control-allow-headers': 'Authorization,Content-Type',
+      'access-control-max-age': '86400'
+    } });
     try { return await route(req, env, u); } catch (e) { return J({ error: 'Server error' }, 500); }
   }
 };
@@ -36,7 +47,22 @@ async function route(req, env, u) {
   let a = {};
   if (tok) {
     if (env.ADMIN_TOKEN && tok === env.ADMIN_TOKEN) a = { admin: true };
+    else if (await one("SELECT token FROM admin_sessions WHERE token=? AND julianday(created)>julianday('now','-12 hours')", tok)) a = { admin: true };
     else { const x = await one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?', tok); if (x) a = { user: x }; }
+  }
+
+  // Admin credentials are checked only on the server. The long-lived ADMIN_TOKEN
+  // is exchanged for a random session token and must never be embedded in frontend code.
+  if (p === '/api/admin/login' && m === 'POST') {
+    if (!env.ADMIN_TOKEN) return J({ error: 'Admin access is not configured' }, 503);
+    if (!b.password || b.password !== env.ADMIN_TOKEN) return J({ error: 'Incorrect admin password' }, 401);
+    const token = crypto.randomUUID() + crypto.randomUUID();
+    await run('INSERT INTO admin_sessions(token,created) VALUES(?,?)', token, now());
+    return J({ token });
+  }
+  if (p === '/api/admin/logout' && m === 'POST') {
+    if (tok) await run('DELETE FROM admin_sessions WHERE token=?', tok);
+    return J({ ok: 1 });
   }
   const session = async uid => {
     const t = crypto.randomUUID() + crypto.randomUUID();
@@ -77,12 +103,16 @@ async function route(req, env, u) {
     return J({ id: t });
   }
   if (p === '/api/ticket' && m === 'GET') {
-    const r = await one('SELECT id,topic,status,thread FROM tickets WHERE id=?', (u.searchParams.get('id') || '').toUpperCase());
-    return r ? J({ ...r, thread: JSON.parse(r.thread) }) : J({ error: 'Not found' }, 404);
+    const r = await one('SELECT id,user_id,topic,status,thread FROM tickets WHERE id=?', (u.searchParams.get('id') || '').toUpperCase());
+    if (!r) return J({ error: 'Not found' }, 404);
+    if (!a.admin && (!a.user || r.user_id !== a.user.id)) return J({ error: 'Not allowed' }, 403);
+    return J({ ...r, thread: JSON.parse(r.thread) });
   }
   if (p === '/api/ticket-reply' && m === 'POST') {
-    const r = await one('SELECT thread,status FROM tickets WHERE id=?', b.id);
-    if (!r || !b.text) return J({ error: 'Not found' }, 404);
+    const r = await one('SELECT user_id,thread,status FROM tickets WHERE id=?', b.id);
+    if (!r) return J({ error: 'Not found' }, 404);
+    if (!a.admin && (!a.user || r.user_id !== a.user.id)) return J({ error: 'Not allowed' }, 403);
+    if (!b.text) return J({ error: 'Enter a reply' }, 400);
     const th = JSON.parse(r.thread); th.push({ f: 'c', t: b.text, at: now() });
     await run('UPDATE tickets SET thread=?,status=? WHERE id=?', JSON.stringify(th), r.status === 'Resolved' ? 'Open' : r.status, b.id);
     return J({ ok: 1 });
