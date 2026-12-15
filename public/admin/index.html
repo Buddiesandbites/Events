@@ -175,27 +175,27 @@ $('#vadmin').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='a
 $('#vadmin').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.dataset.do)return;const d=b.dataset.do,id=b.dataset.id,g=i=>$('#'+i).value.trim();
 if(d==='login'){try{await BBApi.adminLogin(g('apin'));await loadAdminData();ok=true;hit('b');draw()}catch(x){toast(x.message||'Sign in failed')}}
 else if(d==='logout'){const token=sessionStorage.getItem('bb_admin_token')||'';try{await fetch('/api/admin/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(x){}ok=false;try{sessionStorage.removeItem('bb_admin_token');sessionStorage.removeItem('adm')}catch(x){}draw()}
-else if(d==='hide'){P[id].off=!P[id].off;save();render();draw()}
-else if(d==='addp'){const n=g('an'),pr=+g('ap');if(!n||!pr)return toast('Enter a name and price');P.push({id:P.length,n,c:g('ac'),e:g('ae')||'🎁',p:pr,m:+g('am')||pr,r:0,rv:0,b:+g('ab')||0,pc:+g('apc')||0,moq:+g('aq')||1,bg:'#f7ecd9',s:+g('as')||0,g:+g('ag')||18});save();render();draw();toast('Product added')}
+else if(d==='hide'){try{P[id].off=!P[id].off;await writeProduct(P[id]);render();draw()}catch(x){toast(x.message||'Could not update product')}}
+else if(d==='addp'){const n=g('an'),pr=+g('ap');if(!n||!pr)return toast('Enter a name and price');try{await BBApi.admin('/api/admin/product',{name:n,cat:g('ac'),emoji:g('ae')||'🎁',retail:pr,mrp:+g('am')||pr,bulk:+g('ab')||0,purchase:+g('apc')||0,moq:+g('aq')||1,stock:+g('as')||0,gst:+g('ag')||18,hidden:false});await loadAdminData();render();draw();toast('Product added')}catch(x){toast(x.message||'Could not add product')}}
 else if(d==='recv'){const qty=+g('rq'+id),cost=+g('rc'+id);if(!qty)return toast('Enter the packs received');try{await BBApi.admin('/api/admin/receive',{id,qty,cost});await loadAdminData();render();draw();toast('Stock updated')}catch(x){toast(x.message||'Could not update stock')}}
-else if(d==='reply'){const t=find(DB.t,id),v=g('r'+id);if(v){t.m.push({f:'s',t:v,at:now()});if(t.st==='Open')t.st='In progress';save();draw();toast('Reply sent')}}
+else if(d==='reply'){const v=g('r'+id);if(v){try{await BBApi.admin('/api/admin/ticket',{id,reply:v});await loadAdminData();draw();toast('Reply sent')}catch(x){toast(x.message||'Could not send reply')}}}
 else if(d==='offer'){const t=g('ot'),c=g('oc'),p=+g('op');if(!t||!c||!p)return toast('Enter a title, code and discount');DB.of.unshift({id:'O'+Date.now(),t,c:c.toUpperCase(),d:p,on:true});save();strip();draw()}
 else if(d==='otog'){const o=find(DB.of,id);o.on=!o.on;save();strip();draw()}
 else if(d==='odel'){DB.of=DB.of.filter(o=>o.id!==id);save();strip();draw()}
 else if(d==='pdel'){DB.po=DB.po.filter(p=>p.id!==id);save();strip();draw()}
 else if(d==='poster'){const f=$('#pf').files[0];if(!f)return toast('Choose an image first');const im=new Image(),ti=g('pt')||'Poster';im.onload=()=>{const k=Math.min(1,900/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);DB.po.unshift({id:'P'+Date.now(),t:ti,s:c.toDataURL('image/jpeg',.72)});save();strip();draw();toast('Poster uploaded')};im.src=URL.createObjectURL(f)}
-else if(d==='eapp'||d==='erej'){const q=find(DB.q,id);q.st=d==='eapp'?'Approved':'Rejected';if(d==='eapp'){const u=find(DB.u,q.uid);if(u)u.bulk=true}save();draw()}
-else if(d==='btog'){const u=find(DB.u,id);u.bulk=!u.bulk;save();draw()}
+else if(d==='eapp'||d==='erej'){try{await BBApi.admin('/api/admin/enquiry',{id,decision:d==='eapp'?'Approved':'Rejected'});await loadAdminData();draw()}catch(x){toast(x.message||'Could not update enquiry')}}
+else if(d==='btog'){const u=find(DB.u,id);try{await BBApi.admin('/api/admin/bulk',{id,bulk:!u.bulk});await loadAdminData();draw()}catch(x){toast(x.message||'Could not update customer')}}
 else if(d==='inv'){sel=id;draw()}
 else if(d==='pay'){const amount=+g('pa'+id);if(!amount)return toast('Enter the amount received');try{await BBApi.admin('/api/admin/payment',{id,amount});await loadAdminData();draw();toast('Payment recorded')}catch(x){toast(x.message||'Could not record payment')}}
 else if(d==='exp'){const note=g('et'),amount=+g('ea');if(!note||!amount)return toast('Enter details and an amount');try{await BBApi.admin('/api/admin/ledger',{kind:g('ek'),note,amount});await loadAdminData();draw()}catch(x){toast(x.message||'Could not save ledger entry')}}});
-$('#vadmin').addEventListener('change',e=>{const t=e.target,d=t.dataset.ch,id=t.dataset.id;if(!d)return;
+$('#vadmin').addEventListener('change',async e=>{const t=e.target,d=t.dataset.ch,id=t.dataset.id;if(!d)return;
 if(d==='os'){try{await BBApi.admin('/api/admin/status',{id,status:t.value});await loadAdminData();render();draw()}catch(x){toast(x.message||'Could not update order')}}
 else if(d==='ts'){try{await BBApi.admin('/api/admin/ticket',{id,status:t.value});await loadAdminData();draw()}catch(x){toast(x.message||'Could not update ticket')}}
-else if(d==='pp'){if(+t.value>0)P[id].p=+t.value;save();render();draw()}
-else if(d==='pb'){P[id].b=Math.max(0,+t.value||0);save();draw()}
-else if(d==='pc'){P[id].pc=Math.max(0,+t.value||0);save();draw()}
-else if(d==='pg'){P[id].g=Math.max(0,+t.value||0);save();draw()}});
+else if(d==='pp'){if(+t.value>0)P[id].p=+t.value;try{await writeProduct(P[id]);render();draw()}catch(x){toast(x.message||'Could not save price')}}
+else if(d==='pb'){P[id].b=Math.max(0,+t.value||0);try{await writeProduct(P[id]);draw()}catch(x){toast(x.message||'Could not save bulk price')}}
+else if(d==='pc'){P[id].pc=Math.max(0,+t.value||0);try{await writeProduct(P[id]);draw()}catch(x){toast(x.message||'Could not save purchase price')}}
+else if(d==='pg'){P[id].g=Math.max(0,+t.value||0);try{await writeProduct(P[id]);draw()}catch(x){toast(x.message||'Could not save GST')}}});
 addEventListener('hashchange',admRoute);admRoute();
 addEventListener('storage',e=>{if(e.key!=='bb_db'||!e.newValue)return;try{Object.assign(DB,JSON.parse(e.newValue));P=DB.p;draw()}catch(x){}});
 })();
