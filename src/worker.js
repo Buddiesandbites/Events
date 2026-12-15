@@ -46,8 +46,7 @@ async function route(req, env, u) {
   const tok = (req.headers.get('authorization') || '').replace('Bearer ', '');
   let a = {};
   if (tok) {
-    if (env.ADMIN_TOKEN && tok === env.ADMIN_TOKEN) a = { admin: true };
-    else if (await one("SELECT token FROM admin_sessions WHERE token=? AND julianday(created)>julianday('now','-12 hours')", tok)) a = { admin: true };
+    if (await one("SELECT token FROM admin_sessions WHERE token=? AND julianday(created)>julianday('now','-12 hours')", tok)) a = { admin: true };
     else { const x = await one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?', tok); if (x) a = { user: x }; }
   }
 
