@@ -225,9 +225,9 @@ async function route(req, env, u) {
       if (!Number.isFinite(amount) || amount <= 0) return J({ error: 'Enter a valid payment amount' }, 400);
       const o = await one('SELECT * FROM orders WHERE id=?', b.id);
       if (!o) return J({ error: 'Order not found' }, 404);
-      const paid = await one('SELECT COALESCE(SUM(amount),0) AS total FROM payments WHERE order_id=?', b.id);
-      if (amount > money(o).total - Number(paid?.total || 0) + 0.005) return J({ error: 'Payment exceeds the outstanding order balance' }, 400);
-      await run('INSERT INTO payments(order_id,amount,created) VALUES(?,?,?)', b.id, +amount.toFixed(2), now());
+      const total = money(o).total, rounded = +amount.toFixed(2);
+      const saved = await run('INSERT INTO payments(order_id,amount,created) SELECT ?,?,? WHERE ? <= ? - COALESCE((SELECT SUM(amount) FROM payments WHERE order_id=?),0)', b.id, rounded, now(), rounded, total, b.id);
+      if (!(saved.meta?.changes > 0)) return J({ error: 'Payment exceeds the outstanding order balance' }, 400);
     }
     else if (k === 'ticket') {
       const r = await one('SELECT thread,status FROM tickets WHERE id=?', b.id);
