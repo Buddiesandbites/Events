@@ -102,15 +102,16 @@ async function route(req, env, u) {
     return J({ id: t });
   }
   if (p === '/api/ticket' && m === 'GET') {
-    const r = await one('SELECT id,user_id,topic,status,thread FROM tickets WHERE id=?', (u.searchParams.get('id') || '').toUpperCase());
+    const r = await one('SELECT id,user_id,contact,topic,status,thread FROM tickets WHERE id=?', (u.searchParams.get('id') || '').toUpperCase());
     if (!r) return J({ error: 'Not found' }, 404);
-    if (!a.admin && (!a.user || r.user_id !== a.user.id)) return J({ error: 'Not allowed' }, 403);
-    return J({ ...r, thread: JSON.parse(r.thread) });
+    if (!a.admin && (a.user ? r.user_id !== a.user.id : (r.user_id !== null || !u.searchParams.get('contact') || String(u.searchParams.get('contact')).trim().toLowerCase() !== String(r.contact || '').trim().toLowerCase()))) return J({ error: 'Not allowed' }, 403);
+    const { contact, ...ticket } = r;
+    return J({ ...ticket, thread: JSON.parse(r.thread) });
   }
   if (p === '/api/ticket-reply' && m === 'POST') {
-    const r = await one('SELECT user_id,thread,status FROM tickets WHERE id=?', b.id);
+    const r = await one('SELECT user_id,contact,thread,status FROM tickets WHERE id=?', b.id);
     if (!r) return J({ error: 'Not found' }, 404);
-    if (!a.admin && (!a.user || r.user_id !== a.user.id)) return J({ error: 'Not allowed' }, 403);
+    if (!a.admin && (a.user ? r.user_id !== a.user.id : (r.user_id !== null || !b.contact || String(b.contact).trim().toLowerCase() !== String(r.contact || '').trim().toLowerCase()))) return J({ error: 'Not allowed' }, 403);
     if (!b.text) return J({ error: 'Enter a reply' }, 400);
     const th = JSON.parse(r.thread); th.push({ f: 'c', t: b.text, at: now() });
     await run('UPDATE tickets SET thread=?,status=? WHERE id=?', JSON.stringify(th), r.status === 'Resolved' ? 'Open' : r.status, b.id);
