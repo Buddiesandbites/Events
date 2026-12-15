@@ -126,7 +126,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 (()=>{
 DB.v=DB.v||{};DB.u=DB.u||[];DB.q=DB.q||[];DB.of=DB.of||[];DB.po=DB.po||[];DB.l=DB.l||[];
 const R=n=>Math.round(n*100)/100,gr=p=>(p.g||18)/100,
-rt=(o,x)=>o.bulk&&x.b?x.b:x.p,tx=o=>{let b=0,t=0;o.items.forEach(x=>{const v=x.q*rt(o,x);b+=v;t+=v*gr(P[x.id])});t=R(t);return{b,t,tot:b+t}},
+rt=(o,x)=>o.bulk&&x.b?x.b:x.p,tx=o=>{if(o.total!=null)return{b:+o.taxable||0,t:+o.gstAmount||0,tot:+o.total};let b=0,t=0;o.items.forEach(x=>{const v=x.q*rt(o,x);b+=v;t+=v*gr(P[x.id])});t=R(t);return{b,t,tot:b+t}},
 paid=o=>(o.pay||[]).reduce((s,x)=>s+x.a,0),due=o=>R(tx(o).tot-paid(o)),live=()=>DB.o.filter(o=>o.st!=='Cancelled'),od=o=>o.d||day(0),pend=['New','Confirmed','Packed'],low=p=>p.s<p.moq*3,find=(l,id)=>l.filter(x=>x.id===id)[0],
 sec=(t,b,s)=>`<section class='sec'><h3>${t}<span>${s||''}</span></h3>${b}</section>`,
 tbl=(h,r,em)=>r.length?`<div class='tw'><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:`<div class='empty'>${em}</div>`,
@@ -143,7 +143,7 @@ async function loadAdminData(){
  if(!apiReady())throw Error('Shared API client did not load');
  const d=await BBApi.admin('/api/admin/all');
  P=[];(d.products||[]).forEach(p=>{P[p.id]={id:p.id,n:p.name,c:p.cat,e:p.emoji,p:+p.retail,m:+p.mrp,b:+p.bulk,pc:+p.purchase,g:+p.gst,moq:+p.moq,s:+p.stock,off:!!p.hidden,r:0,rv:0,bg:'#f7ecd9'}});
- DB.o=(d.orders||[]).map(o=>({id:o.id,uid:o.user_id,cust:o.name,ph:o.phone,gst:o.gstin,ship:o.ship,bill:o.bill,bulk:!!o.bulk,items:(o.items||[]).map(x=>({id:x.id,n:x.name,q:+x.qty,p:+x.retail||+x.rate,b:+x.rate})),total:+o.total||0,st:o.status,at:o.created,d:o.day,pay:(d.payments||[]).filter(x=>x.order_id===o.id).map(x=>({a:+x.amount,at:x.created}))}));
+ DB.o=(d.orders||[]).map(o=>({id:o.id,uid:o.user_id,cust:o.name,ph:o.phone,gst:o.gstin,ship:o.ship,bill:o.bill,bulk:!!o.bulk,items:(o.items||[]).map(x=>({id:x.id,n:x.name,q:+x.qty,p:+x.retail||+x.rate,b:+x.rate})),total:+o.total||0,taxable:+o.taxable||0,gstAmount:+o.gst||0,st:o.status,at:o.created,d:o.day,pay:(d.payments||[]).filter(x=>x.order_id===o.id).map(x=>({a:+x.amount,at:x.created}))}));
  DB.u=(d.users||[]).map(u=>({id:u.id,name:u.name,ph:u.phone,gst:u.gstin,ship:u.ship,bill:u.bill,bulk:!!u.bulk}));
  DB.t=(d.tickets||[]).map(t=>({id:t.id,uid:t.user_id,cust:t.name,ct:t.contact,tp:t.topic,ord:t.order_id,st:t.status,m:t.thread||[]}));
  DB.q=(d.enquiries||[]).map(q=>({id:q.id,uid:q.user_id,name:q.name,ph:q.phone,msg:q.message,st:q.status}));
