@@ -326,7 +326,7 @@ $('#login').onclick=()=>{location.hash='account'};
 $('#checkout').onclick=async()=>{if(!ME)return toast('Sign in or create an account to place an order');const ids=Object.keys(cart);if(!ids.length)return toast('Add items to your cart first');const g=i=>$('#'+i).value.trim(),gstin=g('cg').toUpperCase(),ship=g('cs'),bill=$('#csame').checked?ship:g('cb');if(!ship||!bill)return toast('Enter your shipping and billing address');if(gstin&&!GS.test(gstin))return toast('Enter a valid 15-character GST number or leave it blank');const items=ids.map(i=>({id:+i,qty:cart[i]}));try{const result=await BBApi.customer('/api/orders',{method:'POST',body:JSON.stringify({gstin,ship,bill,items})});cart={};drawCart();await loadCustomerData();await refreshStore();$('#items').innerHTML=`<div class='empty'>Order <b>${result.id}</b> placed. Track it under My account.</div>`}catch(x){toast(x.message||'Could not place order')}};
 addEventListener('storage',e=>{if(e.key!=='bb_db'||!e.newValue)return;try{Object.assign(DB,JSON.parse(e.newValue));P=DB.p;ME=ME?find(DB.u,ME.id)||null:null;render();drawCart();drawAcc();ck()}catch(x){}});
 window.accRoute=drawAcc;setMe(ME);
-try{if(localStorage.getItem('bb_customer_token'))loadCustomerData().catch(()=>{BBApi.logoutCustomer();setMe(null)})}catch(e){}
+try{if(localStorage.getItem('bb_customer_token'))loadCustomerData().catch(()=>{setMe(null)})}catch(e){}
 dispatchEvent(new Event('hashchange'));
 })();
 </script>
