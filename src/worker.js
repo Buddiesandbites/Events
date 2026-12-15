@@ -36,7 +36,22 @@ async function route(req, env, u) {
   let a = {};
   if (tok) {
     if (env.ADMIN_TOKEN && tok === env.ADMIN_TOKEN) a = { admin: true };
+    else if (await one('SELECT token FROM admin_sessions WHERE token=?', tok)) a = { admin: true };
     else { const x = await one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?', tok); if (x) a = { user: x }; }
+  }
+
+  // Admin credentials are checked only on the server. The long-lived ADMIN_TOKEN
+  // is exchanged for a random session token and must never be embedded in frontend code.
+  if (p === '/api/admin/login' && m === 'POST') {
+    if (!env.ADMIN_TOKEN) return J({ error: 'Admin access is not configured' }, 503);
+    if (!b.password || b.password !== env.ADMIN_TOKEN) return J({ error: 'Incorrect admin password' }, 401);
+    const token = crypto.randomUUID() + crypto.randomUUID();
+    await run('INSERT INTO admin_sessions(token,created) VALUES(?,?)', token, now());
+    return J({ token });
+  }
+  if (p === '/api/admin/logout' && m === 'POST') {
+    if (tok) await run('DELETE FROM admin_sessions WHERE token=?', tok);
+    return J({ ok: 1 });
   }
   const session = async uid => {
     const t = crypto.randomUUID() + crypto.randomUUID();
@@ -77,12 +92,16 @@ async function route(req, env, u) {
     return J({ id: t });
   }
   if (p === '/api/ticket' && m === 'GET') {
-    const r = await one('SELECT id,topic,status,thread FROM tickets WHERE id=?', (u.searchParams.get('id') || '').toUpperCase());
-    return r ? J({ ...r, thread: JSON.parse(r.thread) }) : J({ error: 'Not found' }, 404);
+    const r = await one('SELECT id,user_id,topic,status,thread FROM tickets WHERE id=?', (u.searchParams.get('id') || '').toUpperCase());
+    if (!r) return J({ error: 'Not found' }, 404);
+    if (!a.admin && (!a.user || r.user_id !== a.user.id)) return J({ error: 'Not allowed' }, 403);
+    return J({ ...r, thread: JSON.parse(r.thread) });
   }
   if (p === '/api/ticket-reply' && m === 'POST') {
-    const r = await one('SELECT thread,status FROM tickets WHERE id=?', b.id);
-    if (!r || !b.text) return J({ error: 'Not found' }, 404);
+    const r = await one('SELECT user_id,thread,status FROM tickets WHERE id=?', b.id);
+    if (!r) return J({ error: 'Not found' }, 404);
+    if (!a.admin && (!a.user || r.user_id !== a.user.id)) return J({ error: 'Not allowed' }, 403);
+    if (!b.text) return J({ error: 'Enter a reply' }, 400);
     const th = JSON.parse(r.thread); th.push({ f: 'c', t: b.text, at: now() });
     await run('UPDATE tickets SET thread=?,status=? WHERE id=?', JSON.stringify(th), r.status === 'Resolved' ? 'Open' : r.status, b.id);
     return J({ ok: 1 });
