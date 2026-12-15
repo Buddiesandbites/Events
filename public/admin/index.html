@@ -124,7 +124,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 <script>
 (()=>{
 DB.v=DB.v||{};DB.u=DB.u||[];DB.q=DB.q||[];DB.of=DB.of||[];DB.po=DB.po||[];DB.l=DB.l||[];
-const PIN='1234',R=n=>Math.round(n*100)/100,gr=p=>(p.g||18)/100,
+const R=n=>Math.round(n*100)/100,gr=p=>(p.g||18)/100,
 rt=(o,x)=>o.bulk&&x.b?x.b:x.p,tx=o=>{let b=0,t=0;o.items.forEach(x=>{const v=x.q*rt(o,x);b+=v;t+=v*gr(P[x.id])});t=R(t);return{b,t,tot:b+t}},
 paid=o=>(o.pay||[]).reduce((s,x)=>s+x.a,0),due=o=>R(tx(o).tot-paid(o)),live=()=>DB.o.filter(o=>o.st!=='Cancelled'),od=o=>o.d||day(0),pend=['New','Confirmed','Packed'],low=p=>p.s<p.moq*3,find=(l,id)=>l.filter(x=>x.id===id)[0],
 sec=(t,b,s)=>`<section class='sec'><h3>${t}<span>${s||''}</span></h3>${b}</section>`,
