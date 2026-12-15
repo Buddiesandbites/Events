@@ -199,14 +199,37 @@ async function route(req, env, u) {
       if (b.id !== undefined && b.id !== null && b.id !== '') await run('UPDATE products SET name=?,cat=?,emoji=?,retail=?,mrp=?,bulk=?,purchase=?,gst=?,moq=?,stock=?,hidden=? WHERE id=?', ...v, b.id);
       else await run('INSERT INTO products(name,cat,emoji,retail,mrp,bulk,purchase,gst,moq,stock,hidden) VALUES(?,?,?,?,?,?,?,?,?,?,?)', ...v);
     } else if (k === 'status') {
+      const next = String(b.status || '').trim();
+      if (!next || next === '__CANCELLING__' || next === '__RESTOCKING__') return J({ error: 'Invalid order status' }, 400);
       const o = await one('SELECT * FROM orders WHERE id=?', b.id);
-      if (o) {
-        const c = b.status === 'Cancelled', d = c && o.status !== 'Cancelled' ? 1 : !c && o.status === 'Cancelled' ? -1 : 0;
-        const st = [q('UPDATE orders SET status=? WHERE id=?', b.status, b.id)];
-        if (d) JSON.parse(o.items).forEach(x => st.push(q('UPDATE products SET stock=MAX(0,stock+?) WHERE id=?', d * x.qty, x.id)));
-        await D.batch(st);
+      if (!o) return J({ error: 'Order not found' }, 404);
+      const items = JSON.parse(o.items);
+      if (next === 'Cancelled' && o.status !== 'Cancelled') {
+        const batch = [q("UPDATE orders SET status='__CANCELLING__' WHERE id=? AND status<>'Cancelled'", b.id)];
+        for (const x of items) batch.push(q("UPDATE products SET stock=stock+? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=? AND status='__CANCELLING__')", x.qty, x.id, b.id));
+        batch.push(q("UPDATE orders SET status='Cancelled' WHERE id=? AND status='__CANCELLING__'", b.id));
+        await D.batch(batch);
+      } else if (o.status === 'Cancelled' && next !== 'Cancelled') {
+        const guard = items.map(() => 'EXISTS (SELECT 1 FROM products WHERE id=? AND stock>=?)').join(' AND ');
+        const args = items.flatMap(x => [x.id, x.qty]);
+        const batch = [q(`UPDATE orders SET status='__RESTOCKING__' WHERE id=? AND status='Cancelled' AND ${guard}`, b.id, ...args)];
+        for (const x of items) batch.push(q("UPDATE products SET stock=stock-? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=? AND status='__RESTOCKING__')", x.qty, x.id, b.id));
+        batch.push(q("UPDATE orders SET status=? WHERE id=? AND status='__RESTOCKING__'", next, b.id));
+        const result = await D.batch(batch);
+        if (!(result[0]?.meta?.changes > 0)) return J({ error: 'Insufficient stock to reactivate this order' }, 409);
+      } else {
+        await run('UPDATE orders SET status=? WHERE id=?', next, b.id);
       }
-    } else if (k === 'payment') await run('INSERT INTO payments(order_id,amount,created) VALUES(?,?,?)', b.id, +b.amount, now());
+    } else if (k === 'payment') {
+      const amount = Number(b.amount);
+      if (!Number.isFinite(amount) || amount <= 0) return J({ error: 'Enter a valid payment amount' }, 400);
+      const o = await one('SELECT * FROM orders WHERE id=?', b.id);
+      if (!o) return J({ error: 'Order not found' }, 404);
+      const total = money(o).total, rounded = +amount.toFixed(2);
+      if (rounded <= 0) return J({ error: 'Payment must be at least 0.01' }, 400);
+      const saved = await run('INSERT INTO payments(order_id,amount,created) SELECT ?,?,? WHERE ? <= ? - COALESCE((SELECT SUM(amount) FROM payments WHERE order_id=?),0)', b.id, rounded, now(), rounded, total, b.id);
+      if (!(saved.meta?.changes > 0)) return J({ error: 'Payment exceeds the outstanding order balance' }, 400);
+    }
     else if (k === 'ticket') {
       const r = await one('SELECT thread,status FROM tickets WHERE id=?', b.id);
       if (r) {
@@ -230,11 +253,13 @@ async function route(req, env, u) {
       else await run('DELETE FROM posters WHERE id=?', b.id);
     } else if (k === 'ledger') await run('INSERT INTO ledger(kind,note,amount,created) VALUES(?,?,?,?)', b.kind, b.note, +b.amount, now());
     else if (k === 'receive') {
-      await run('UPDATE products SET stock=stock+? WHERE id=?', +b.qty, b.id);
-      if (+b.cost > 0) {
-        const r = await one('SELECT name FROM products WHERE id=?', b.id);
-        await run("INSERT INTO ledger(kind,note,amount,created) VALUES('Purchase',?,?,?)", `${r?.name} x ${b.qty}`, +b.qty * +b.cost, now());
-      }
+      const qty = Number(b.qty), cost = Number(b.cost || 0);
+      if (!Number.isSafeInteger(qty) || qty <= 0 || !Number.isFinite(cost) || cost < 0) return J({ error: 'Enter a valid received quantity and unit cost' }, 400);
+      const r = await one('SELECT name FROM products WHERE id=?', b.id);
+      if (!r) return J({ error: 'Product not found' }, 404);
+      const batch = [q('UPDATE products SET stock=stock+? WHERE id=?', qty, b.id)];
+      if (cost > 0) batch.push(q("INSERT INTO ledger(kind,note,amount,created) VALUES('Purchase',?,?,?)", `${r.name} x ${qty}`, +(qty * cost).toFixed(2), now()));
+      await D.batch(batch);
     } else return J({ error: 'Unknown action' }, 404);
     return J({ ok: 1 });
   }
