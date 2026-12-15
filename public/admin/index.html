@@ -156,7 +156,7 @@ window.admRoute=()=>{if(ok)hit('b');draw()};window.BB={tx,paid,due};
 $('#vadmin').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='apin')$('#vadmin [data-do=login]').click()});
 $('#vadmin').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.dataset.do)return;const d=b.dataset.do,id=b.dataset.id,g=i=>$('#'+i).value.trim();
 if(d==='login'){try{const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:g('apin')})}),z=await r.json();if(!r.ok)throw Error(z.error||'Sign in failed');try{sessionStorage.setItem('bb_admin_token',z.token)}catch(x){}ok=true;hit('b');draw()}catch(x){toast(x.message||'Sign in failed')}}
-else if(d==='logout'){ok=false;try{sessionStorage.removeItem('adm')}catch(x){}draw()}
+else if(d==='logout'){const token=sessionStorage.getItem('bb_admin_token')||'';try{await fetch('/api/admin/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(x){}ok=false;try{sessionStorage.removeItem('bb_admin_token');sessionStorage.removeItem('adm')}catch(x){}draw()}
 else if(d==='hide'){P[id].off=!P[id].off;save();render();draw()}
 else if(d==='addp'){const n=g('an'),pr=+g('ap');if(!n||!pr)return toast('Enter a name and price');P.push({id:P.length,n,c:g('ac'),e:g('ae')||'🎁',p:pr,m:+g('am')||pr,r:0,rv:0,b:+g('ab')||0,pc:+g('apc')||0,moq:+g('aq')||1,bg:'#f7ecd9',s:+g('as')||0,g:+g('ag')||18});save();render();draw();toast('Product added')}
 else if(d==='recv'){const q=+g('rq'+id),c=+g('rc'+id);if(!q)return toast('Enter the packs received');P[id].s+=q;if(c)DB.l.push({k:'Purchase',t:P[id].n+' × '+q,a:R(q*c),at:now()});save();render();draw();toast('Stock updated')}
