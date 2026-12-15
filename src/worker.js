@@ -2,7 +2,12 @@
 // Public routes expose only retail data. Bulk and purchase prices, other customers' data and
 // all admin actions stay server-side and need the ADMIN_TOKEN secret.
 const GS = /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/;
-const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json' } });
+const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: {
+  'content-type': 'application/json',
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET,POST,PUT,OPTIONS',
+  'access-control-allow-headers': 'Authorization,Content-Type'
+} });
 const now = () => new Date().toISOString();
 const day = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10); // India time (UTC+5:30)
 const id = p => p + '-' + crypto.randomUUID().slice(0, 6).toUpperCase();
@@ -21,6 +26,12 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     if (!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET,POST,PUT,OPTIONS',
+      'access-control-allow-headers': 'Authorization,Content-Type',
+      'access-control-max-age': '86400'
+    } });
     try { return await route(req, env, u); } catch (e) { return J({ error: 'Server error' }, 500); }
   }
 };
@@ -36,7 +47,7 @@ async function route(req, env, u) {
   let a = {};
   if (tok) {
     if (env.ADMIN_TOKEN && tok === env.ADMIN_TOKEN) a = { admin: true };
-    else if (await one('SELECT token FROM admin_sessions WHERE token=?', tok)) a = { admin: true };
+    else if (await one("SELECT token FROM admin_sessions WHERE token=? AND julianday(created)>julianday('now','-12 hours')", tok)) a = { admin: true };
     else { const x = await one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?', tok); if (x) a = { user: x }; }
   }
 
