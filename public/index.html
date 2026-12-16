@@ -191,22 +191,22 @@ footer h5{color:#e5c98f;letter-spacing:.1em;text-transform:uppercase}
 <script>
 var CATS=[["all","🛍️","All"],["balloons","🎈","Balloons & Banners"],["toppers","🎂","Cake Toppers"],["candles","🕯️","Candles"],["edible","🍬","Edible Decor"],["packaging","📦","Boards & Boxes"],["props","🎉","Party Props"],["tools","🧁","Piping & Tools"]];
 var P=[
-["Foil Happy Birthday Banner, Gold (Pack of 12)","balloons","🎊",89,149,4.4,812,12,"#fff3c4"],
-["Latex Balloons Metallic Assorted, 100 pcs","balloons","🎈",179,299,4.3,1530,6,"#ffd9e0"],
-["Balloon Arch Garland Kit, 16 ft","balloons","🌈",349,599,4.5,640,6,"#d9ecff"],
-["Acrylic Cake Topper Mix, Wedding & Birthday","toppers","🎂",59,120,4.2,420,24,"#f5e1ff"],
-["Rose Gold Glitter Cake Toppers (Set of 25)","toppers","✨",99,199,4.6,977,12,"#ffe6e0"],
-["Birthday Candles Spiral, 24 pcs","candles","🕯️",29,59,4.1,2210,36,"#fff0d0"],
-["Number Candles 0–9, Pearl Finish","candles","🔢",19,45,4.3,1380,50,"#e0f5ea"],
-["Rainbow Sprinkles Jimmies, 1 kg","edible","🍬",260,399,4.5,3150,10,"#ffdede"],
-["Edible Gold Leaf Flakes, 25 g","edible","🌟",449,799,4.4,310,6,"#fff6bf"],
-["Fondant Ready-to-Roll, White, 1 kg","edible","🍥",190,285,4.4,1740,12,"#f0f0ff"],
-["Cake Drum Board Silver, 10 inch (Pack of 20)","packaging","⚪",320,480,4.3,905,5,"#e8ecf0"],
-["Window Cake Box 10×10×5 in (Pack of 50)","packaging","📦",899,1399,4.5,1260,2,"#f7e9d7"],
-["Photo Booth Props, Party Pack of 36","props","🥳",129,249,4.2,550,12,"#ffe3f1"],
-["Fairy Light Curtain Backdrop, 3 m","props","💡",249,449,4.4,730,10,"#e7e2ff"],
-["Piping Bags Disposable, 100 pcs","tools","🧁",149,249,4.5,4120,10,"#ffe9d6"],
-["Nozzle Set Stainless Steel, 24 pcs with Coupler","tools","🔧",199,349,4.3,2010,8,"#dff1f5"]
+["Foil Happy Birthday Banner, Gold (Pack of 12)","balloons","🎊",89,149,4.4,812,1,"#fff3c4"],
+["Latex Balloons Metallic Assorted, 100 pcs","balloons","🎈",179,299,4.3,1530,1,"#ffd9e0"],
+["Balloon Arch Garland Kit, 16 ft","balloons","🌈",349,599,4.5,640,1,"#d9ecff"],
+["Acrylic Cake Topper Mix, Wedding & Birthday","toppers","🎂",59,120,4.2,420,1,"#f5e1ff"],
+["Rose Gold Glitter Cake Toppers (Set of 25)","toppers","✨",99,199,4.6,977,1,"#ffe6e0"],
+["Birthday Candles Spiral, 24 pcs","candles","🕯️",29,59,4.1,2210,1,"#fff0d0"],
+["Number Candles 0–9, Pearl Finish","candles","🔢",19,45,4.3,1380,1,"#e0f5ea"],
+["Rainbow Sprinkles Jimmies, 1 kg","edible","🍬",260,399,4.5,3150,1,"#ffdede"],
+["Edible Gold Leaf Flakes, 25 g","edible","🌟",449,799,4.4,310,1,"#fff6bf"],
+["Fondant Ready-to-Roll, White, 1 kg","edible","🍥",190,285,4.4,1740,1,"#f0f0ff"],
+["Cake Drum Board Silver, 10 inch (Pack of 20)","packaging","⚪",320,480,4.3,905,1,"#e8ecf0"],
+["Window Cake Box 10×10×5 in (Pack of 50)","packaging","📦",899,1399,4.5,1260,1,"#f7e9d7"],
+["Photo Booth Props, Party Pack of 36","props","🥳",129,249,4.2,550,1,"#ffe3f1"],
+["Fairy Light Curtain Backdrop, 3 m","props","💡",249,449,4.4,730,1,"#e7e2ff"],
+["Piping Bags Disposable, 100 pcs","tools","🧁",149,249,4.5,4120,1,"#ffe9d6"],
+["Nozzle Set Stainless Steel, 24 pcs with Coupler","tools","🔧",199,349,4.3,2010,1,"#dff1f5"]
 ].map(function(a,i){return{id:i,n:a[0],c:a[1],e:a[2],p:a[3],m:a[4],r:a[5],rv:a[6],moq:a[7],bg:a[8],s:600}});
 var cart={},cat='all',term='';function esc(s){return String(s).replace(/[&<>']/g,c=>'&#'+c.charCodeAt(0)+';')}function day(o){const d=new Date(Date.now()-(o||0)*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}function now(){return new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}var DB=(function(){try{return JSON.parse(localStorage.getItem('bb_db'))||{}}catch(e){return{}}})();DB.o=DB.o||[];DB.t=DB.t||[];if(DB.p)P=DB.p;function save(){try{DB.p=P;localStorage.setItem('bb_db',JSON.stringify(DB))}catch(e){}}
 function $(s){return document.querySelector(s)}
