@@ -3,7 +3,7 @@
   'use strict';
   const ADMIN_KEY = 'bb_admin_token', CUSTOMER_KEY = 'bb_customer_token';
   const base = () => {
-    try { let s = localStorage.getItem('bb_api_base') || w.BB_API_BASE || ''; while (s.endsWith('/')) s = s.slice(0, -1); return s; }
+    try { let s = localStorage.getItem('bb_api_base') || w.BB_API_BASE || 'https://events-by-buddies-and-bites.travellingworldinstyle.workers.dev'; while (s.endsWith('/')) s = s.slice(0, -1); return s; }
     catch (_) { let s = w.BB_API_BASE || ''; while (s.endsWith('/')) s = s.slice(0, -1); return s; }
   };
   async function request(path, options) {

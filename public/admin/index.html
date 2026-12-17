@@ -134,7 +134,7 @@ opts=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join(''),
 bars=(r,mx,c)=>r.map(x=>`<div class='bar2'><span>${x[0]}</span><i class='${c||''}' style='width:${Math.max(2,x[1]/(mx||1)*60)}%'></i>${x[1]}</div>`).join(''),
 thread=t=>t.m.map(m=>`<div class='msg ${m.f}'>${esc(m.t)}<small>${m.f==='s'?'Support':'Customer'} · ${m.at}</small></div>`).join(''),
 ST=['New','Confirmed','Packed','Shipped','Delivered','Cancelled'],TS=['Open','In progress','Resolved'];
-let ok=false,sel='';try{ok=sessionStorage.getItem('adm')==='1'}catch(e){}
+let ok=false,sel='';try{ok=!!sessionStorage.getItem('bb_admin_token')}catch(e){}
 const hit=k=>{try{if(sessionStorage.getItem('v_'+k))return;sessionStorage.setItem('v_'+k,1)}catch(e){}const v=DB.v[day(0)]=DB.v[day(0)]||{f:0,b:0};v[k]++;save()};
 const strip=()=>{};
 const apiReady=()=>!!(window.BBApi&&typeof BBApi.admin==='function');
@@ -176,7 +176,7 @@ $('#vadmin').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='a
 $('#vadmin').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.dataset.do)return;const d=b.dataset.do,id=b.dataset.id,g=i=>$('#'+i).value.trim();
 if(d==='saveapi'){BBApi.setBase(g('apiurl'));toast('API URL saved for this browser');return}
 if(d==='login'){try{await BBApi.adminLogin(g('apin'));await loadAdminData();ok=true;hit('b');draw()}catch(x){toast(x.message||'Sign in failed')}}
-else if(d==='logout'){try{await BBApi.adminLogout()}catch(x){}ok=false;try{sessionStorage.removeItem('adm')}catch(x){}draw()}
+else if(d==='logout'){try{await BBApi.adminLogout()}catch(x){}ok=false;try{sessionStorage.removeItem('adm');sessionStorage.removeItem('bb_admin_token')}catch(x){}draw()}
 else if(d==='hide'){try{P[id].off=!P[id].off;await writeProduct(P[id]);render();draw()}catch(x){toast(x.message||'Could not update product')}}
 else if(d==='addp'){const n=g('an'),pr=+g('ap');if(!n||!pr)return toast('Enter a name and price');try{await BBApi.admin('/api/admin/product',{name:n,cat:g('ac'),emoji:g('ae')||'🎁',retail:pr,mrp:+g('am')||pr,bulk:+g('ab')||0,purchase:+g('apc')||0,moq:+g('aq')||1,stock:+g('as')||0,gst:+g('ag')||18,hidden:false});await loadAdminData();render();draw();toast('Product added')}catch(x){toast(x.message||'Could not add product')}}
 else if(d==='recv'){const qty=+g('rq'+id),cost=+g('rc'+id);if(!qty)return toast('Enter the packs received');try{await BBApi.admin('/api/admin/receive',{id,qty,cost});await loadAdminData();render();draw();toast('Stock updated')}catch(x){toast(x.message||'Could not update stock')}}
@@ -198,7 +198,7 @@ else if(d==='pp'){if(+t.value>0)P[id].p=+t.value;try{await writeProduct(P[id]);r
 else if(d==='pb'){P[id].b=Math.max(0,+t.value||0);try{await writeProduct(P[id]);draw()}catch(x){toast(x.message||'Could not save bulk price')}}
 else if(d==='pc'){P[id].pc=Math.max(0,+t.value||0);try{await writeProduct(P[id]);draw()}catch(x){toast(x.message||'Could not save purchase price')}}
 else if(d==='pg'){P[id].g=Math.max(0,+t.value||0);try{await writeProduct(P[id]);draw()}catch(x){toast(x.message||'Could not save GST')}}});
-addEventListener('hashchange',admRoute);admRoute();
+addEventListener('hashchange',admRoute);(async()=>{if(ok){try{await loadAdminData();ok=true;hit('b')}catch(e){try{sessionStorage.removeItem('bb_admin_token');sessionStorage.removeItem('adm')}catch(x){}ok=false}}draw()})();
 addEventListener('storage',e=>{if(e.key!=='bb_db'||!e.newValue)return;try{Object.assign(DB,JSON.parse(e.newValue));P=DB.p;draw()}catch(x){}});
 })();
 </script>
