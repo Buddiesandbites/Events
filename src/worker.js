@@ -32,7 +32,7 @@ export default {
       'access-control-allow-headers': 'Authorization,Content-Type',
       'access-control-max-age': '86400'
     } });
-    try { return await route(req, env, u); } catch (e) { return J({ error: 'Server error' }, 500); }
+    try { return await route(req, env, u); } catch (e) { console.error('WORKER ERROR:', e?.stack || e); return J({ error: 'Server error' }, 500); }
   }
 };
 
@@ -439,7 +439,621 @@ async function route(req, env, u) {
       visits: await all('SELECT * FROM visits'), ledger: await all('SELECT * FROM ledger ORDER BY id DESC')
     });
     const k = p.slice(11);
-    if (k === 'product') {
+    if (k === 'pos-sales') {
+      const sales = await all(
+        `SELECT id,source,store_id,invoice_no,invoice_date,invoice_mode,
+                customer_id,customer_name,customer_phone,customer_address,
+                customer_gstin,subtotal,discount,taxable,gst_amount,total,
+                paid,due,payment_status,status,store_name_snapshot,
+                store_legal_name_snapshot,store_parent_brand_snapshot,
+                store_address_snapshot,store_phone_snapshot,
+                store_email_snapshot,store_gstin_snapshot,created,updated
+         FROM sales
+         WHERE source='POS'
+         ORDER BY created DESC
+         LIMIT 50`
+      );
+
+      if (!sales.length) {
+        return J({ sales: [], items: [], payments: [] });
+      }
+
+      const ids = sales.map(s => s.id);
+      const marks = ids.map(() => '?').join(',');
+
+      const items = await all(
+        `SELECT id,sale_id,product_id,product_name,quantity,
+                unit_rate,discount,tax_rate,taxable,tax_amount,line_total
+         FROM sale_items
+         WHERE sale_id IN (${marks})
+         ORDER BY id`,
+        ...ids
+      );
+
+      const payments = await all(
+        `SELECT id,sale_id,amount,method,reference,created
+         FROM sale_payments
+         WHERE sale_id IN (${marks})
+         ORDER BY id`,
+        ...ids
+      );
+
+      return J({ sales, items, payments });
+    } else if (k === 'pos-sale') {
+      const requestId = String(b.request_id || '').trim();
+
+      if (!/^[A-Za-z0-9_-]{8,80}$/.test(requestId)) {
+        return J({ error: 'Invalid POS request ID' }, 400);
+      }
+
+      // Idempotency: a retry returns the original sale without new deductions.
+      const existing = await one(
+        'SELECT id,invoice_no,total,paid,due,payment_status FROM sales WHERE pos_request_id=?',
+        requestId
+      );
+
+      if (existing) {
+        return J({
+          ok: 1,
+          duplicate: true,
+          sale_id: existing.id,
+          invoice_no: existing.invoice_no,
+          total: existing.total,
+          paid: existing.paid,
+          due: existing.due,
+          payment_status: existing.payment_status
+        });
+      }
+
+      if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 100) {
+        return J({ error: 'Add between 1 and 100 sale items' }, 400);
+      }
+
+      // Merge repeated product IDs and validate quantities.
+      const requested = new Map();
+
+      for (const item of b.items) {
+        const productId = Number(item.product_id);
+        const quantity = Number(item.quantity);
+
+        if (
+          !Number.isSafeInteger(productId) || productId < 0 ||
+          !Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 1000000
+        ) {
+          return J({ error: 'Invalid product or quantity' }, 400);
+        }
+
+        const combined = (requested.get(productId) || 0) + quantity;
+
+        if (!Number.isSafeInteger(combined) || combined > 1000000) {
+          return J({ error: 'Invalid combined product quantity' }, 400);
+        }
+
+        requested.set(productId, combined);
+      }
+
+      const settings = await one(
+        'SELECT default_store_id,pos_gst_enabled,seller_gstin FROM billing_settings WHERE id=1'
+      );
+
+      if (!settings) {
+        return J({ error: 'Billing settings are not configured' }, 409);
+      }
+
+      const storeId = String(
+        b.store_id == null || b.store_id === ''
+          ? settings.default_store_id
+          : b.store_id
+      );
+
+      const store = await one(
+        'SELECT * FROM stores WHERE id=? AND active=1',
+        storeId
+      );
+
+      if (!store) {
+        return J({ error: 'Selected billing branch is not active' }, 404);
+      }
+
+      const gstEnabled = Number(settings.pos_gst_enabled) === 1;
+      const sellerGstin = String(settings.seller_gstin || '').trim();
+
+      if (gstEnabled && !sellerGstin) {
+        return J({ error: 'Seller GSTIN is required before GST billing can be enabled' }, 409);
+      }
+
+      // Resolve registered customer details from the database.
+      let customerId = null;
+      let customerName = '';
+      let customerPhone = '';
+      let customerAddress = '';
+      let customerGstin = '';
+
+      if (b.customer_id != null && String(b.customer_id).trim() !== '') {
+        customerId = String(b.customer_id).trim();
+
+        const customer = await one(
+          'SELECT id,name,phone,gstin,bill,ship FROM users WHERE id=?',
+          customerId
+        );
+
+        if (!customer) {
+          return J({ error: 'Registered customer not found' }, 404);
+        }
+
+        customerName = customer.name || '';
+        customerPhone = customer.phone || '';
+        customerAddress = customer.bill || customer.ship || '';
+        customerGstin = customer.gstin || '';
+      } else {
+        customerName = String(b.customer_name || '').trim();
+        customerPhone = String(b.customer_phone || '').trim();
+        customerAddress = String(b.customer_address || '').trim();
+        customerGstin = String(b.customer_gstin || '').trim();
+      }
+
+      // Read authoritative retail prices, GST rates and stock from products.
+      const lines = [];
+      let subtotalPaise = 0;
+      let gstPaise = 0;
+
+      for (const [productId, quantity] of requested) {
+        const product = await one(
+          'SELECT id,name,retail,gst,stock,hidden FROM products WHERE id=?',
+          productId
+        );
+
+        if (!product || Number(product.hidden) === 1) {
+          return J({ error: 'Product not found or unavailable', product_id: productId }, 404);
+        }
+
+        const rate = Number(product.retail);
+        const ratePaise = Math.round(rate * 100);
+        const stock = Number(product.stock);
+        const taxRate = gstEnabled ? Number(product.gst ?? 0) : 0;
+
+        if (!Number.isFinite(rate) || ratePaise <= 0 || !Number.isSafeInteger(ratePaise)) {
+          return J({ error: 'Invalid retail price for ' + product.name }, 409);
+        }
+
+        if (!Number.isSafeInteger(stock) || stock < quantity) {
+          return J({
+            error: 'Insufficient stock for ' + product.name,
+            available: stock,
+            requested: quantity
+          }, 409);
+        }
+
+        if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) {
+          return J({ error: 'Invalid GST rate for ' + product.name }, 409);
+        }
+
+        const lineTaxablePaise = ratePaise * quantity;
+        const lineTaxPaise = gstEnabled
+          ? Math.round(lineTaxablePaise * taxRate / 100)
+          : 0;
+        const lineTotalPaise = lineTaxablePaise + lineTaxPaise;
+
+        if (
+          !Number.isSafeInteger(lineTaxablePaise) ||
+          !Number.isSafeInteger(lineTaxPaise) ||
+          !Number.isSafeInteger(lineTotalPaise)
+        ) {
+          return J({ error: 'Sale amount is too large' }, 400);
+        }
+
+        subtotalPaise += lineTaxablePaise;
+        gstPaise += lineTaxPaise;
+
+        lines.push({
+          productId,
+          name: product.name || '',
+          quantity,
+          ratePaise,
+          taxRate,
+          taxablePaise: lineTaxablePaise,
+          taxPaise: lineTaxPaise,
+          totalPaise: lineTotalPaise
+        });
+      }
+
+      const totalPaise = subtotalPaise + gstPaise;
+
+      if (
+        !Number.isSafeInteger(subtotalPaise) ||
+        !Number.isSafeInteger(gstPaise) ||
+        !Number.isSafeInteger(totalPaise) ||
+        totalPaise <= 0
+      ) {
+        return J({ error: 'Invalid sale total' }, 400);
+      }
+
+      // Validate split payments using integer paise.
+      const payments = b.payments == null ? [] : b.payments;
+
+      if (!Array.isArray(payments) || payments.length > 3) {
+        return J({ error: 'Invalid payment entries' }, 400);
+      }
+
+      const paymentRows = [];
+      const paymentMethods = new Set();
+      let paidPaise = 0;
+
+      for (const payment of payments) {
+        const method = String(payment.method || '').toUpperCase();
+        const amount = Number(payment.amount);
+        const amountPaise = Math.round(amount * 100);
+
+        if (!['CASH', 'UPI', 'CARD'].includes(method)) {
+          return J({ error: 'Payment method must be CASH, UPI or CARD' }, 400);
+        }
+
+        if (paymentMethods.has(method)) {
+          return J({ error: 'Use one entry per payment method' }, 400);
+        }
+
+        if (
+          !Number.isFinite(amount) ||
+          !Number.isSafeInteger(amountPaise) ||
+          amountPaise <= 0 ||
+          Math.abs(amount * 100 - amountPaise) > 0.000001
+        ) {
+          return J({ error: 'Enter a valid payment amount with up to two decimal places' }, 400);
+        }
+
+        paymentMethods.add(method);
+        paidPaise += amountPaise;
+        paymentRows.push({ method, amountPaise });
+      }
+
+      if (!Number.isSafeInteger(paidPaise) || paidPaise > totalPaise) {
+        return J({ error: 'Payment exceeds the sale total' }, 400);
+      }
+
+      if (!customerId && paidPaise !== totalPaise) {
+        return J({ error: 'Walk-in customers must pay the full amount' }, 400);
+      }
+
+      const duePaise = totalPaise - paidPaise;
+      const paymentStatus = duePaise === 0
+        ? 'PAID'
+        : paidPaise > 0 ? 'PARTIAL' : 'UNPAID';
+
+      const created = now();
+      const invoiceDate = day();
+      const saleId = id('SAL') + '-' + crypto.randomUUID().slice(0, 8).toUpperCase();
+      const invoiceMode = gstEnabled ? 'GST_TAX_INVOICE' : 'POS_NON_GST';
+
+      // Reserve invoice number for this branch.
+      const allocation = await q(
+        `UPDATE stores
+         SET next_invoice_no=next_invoice_no+1,updated=?
+         WHERE id=? AND active=1
+         RETURNING next_invoice_no-1 AS allocated_no`,
+        created,
+        storeId
+      ).first();
+
+      if (!allocation) {
+        return J({ error: 'Could not allocate invoice number' }, 409);
+      }
+
+      const invoiceNo =
+        (store.invoice_prefix || 'EV') + '-' +
+        String(allocation.allocated_no).padStart(5, '0');
+
+      // The sale insert checks all stock quantities again inside the transaction.
+      const stockGuard = lines
+        .map(() => 'EXISTS (SELECT 1 FROM products WHERE id=? AND hidden=0 AND stock>=?)')
+        .join(' AND ');
+
+      const saleInsert = q(
+        `INSERT OR IGNORE INTO sales (
+          id,source,online_order_id,pos_request_id,store_id,invoice_no,
+          invoice_date,invoice_mode,customer_id,customer_name,
+          customer_phone,customer_address,customer_gstin,
+          subtotal,discount,taxable,gst_amount,total,paid,due,
+          payment_status,status,store_name_snapshot,
+          store_legal_name_snapshot,store_parent_brand_snapshot,
+          store_address_snapshot,store_phone_snapshot,store_email_snapshot,
+          store_gstin_snapshot,created,updated
+        )
+        SELECT
+          ?,'POS',NULL,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,0,?,
+          'UNPAID','COMPLETED',?,?,?,?,?,?,?,?,?
+        WHERE EXISTS (SELECT 1 FROM stores WHERE id=? AND active=1)
+          AND ${stockGuard}`,
+        saleId,
+        requestId,
+        storeId,
+        invoiceNo,
+        invoiceDate,
+        invoiceMode,
+        customerId,
+        customerName,
+        customerPhone,
+        customerAddress,
+        customerGstin,
+        subtotalPaise / 100,
+        subtotalPaise / 100,
+        gstPaise / 100,
+        totalPaise / 100,
+        duePaise / 100,
+        store.name,
+        store.legal_name,
+        store.parent_brand,
+        store.address,
+        store.phone,
+        store.email,
+        sellerGstin,
+        created,
+        created,
+        storeId,
+        ...lines.flatMap(line => [line.productId, line.quantity])
+      );
+
+      const batch = [saleInsert];
+
+      for (const line of lines) {
+        batch.push(q(
+          `UPDATE products
+           SET stock=stock-?
+           WHERE id=? AND stock>=?
+             AND EXISTS (
+               SELECT 1 FROM sales WHERE id=? AND pos_request_id=?
+             )`,
+          line.quantity,
+          line.productId,
+          line.quantity,
+          saleId,
+          requestId
+        ));
+
+        batch.push(q(
+          `INSERT INTO stock_movements (
+            store_id,product_id,sale_id,movement_type,quantity,note,created
+          )
+          SELECT ?,?,?,'POS_SALE',?,?,?
+          WHERE EXISTS (
+            SELECT 1 FROM sales WHERE id=? AND pos_request_id=?
+          )`,
+          storeId,
+          line.productId,
+          saleId,
+          -line.quantity,
+          'POS invoice ' + invoiceNo,
+          created,
+          saleId,
+          requestId
+        ));
+
+        batch.push(q(
+          `INSERT INTO sale_items (
+            sale_id,product_id,product_name,quantity,unit_rate,
+            discount,tax_rate,taxable,tax_amount,line_total
+          )
+          SELECT ?,?,?,?,?,0,?,?,?,?
+          WHERE EXISTS (
+            SELECT 1 FROM sales WHERE id=? AND pos_request_id=?
+          )`,
+          saleId,
+          line.productId,
+          line.name,
+          line.quantity,
+          line.ratePaise / 100,
+          line.taxRate,
+          line.taxablePaise / 100,
+          line.taxPaise / 100,
+          line.totalPaise / 100,
+          saleId,
+          requestId
+        ));
+      }
+
+      for (let i = 0; i < paymentRows.length; i++) {
+        const payment = paymentRows[i];
+
+        batch.push(q(
+          `INSERT INTO sale_payments (
+            sale_id,amount,method,reference,created
+          )
+          SELECT ?,?,?,?,?
+          WHERE EXISTS (
+            SELECT 1 FROM sales WHERE id=? AND pos_request_id=?
+          )`,
+          saleId,
+          payment.amountPaise / 100,
+          payment.method,
+          'POS-' + requestId + '-' + (i + 1),
+          created,
+          saleId,
+          requestId
+        ));
+      }
+
+      batch.push(q(
+        `UPDATE sales
+         SET paid=?,due=?,payment_status=?,updated=?
+         WHERE id=? AND pos_request_id=?`,
+        paidPaise / 100,
+        duePaise / 100,
+        paymentStatus,
+        now(),
+        saleId,
+        requestId
+      ));
+
+      await D.batch(batch);
+
+      // Re-read by request ID: handles concurrent retries safely.
+      const saved = await one(
+        `SELECT id,invoice_no,total,paid,due,payment_status
+         FROM sales WHERE pos_request_id=?`,
+        requestId
+      );
+
+      if (!saved) {
+        return J({
+          error: 'Sale was not created. Stock or branch availability may have changed; check inventory and retry with a new request ID.'
+        }, 409);
+      }
+
+      return J({
+        ok: 1,
+        duplicate: saved.id !== saleId,
+        sale_id: saved.id,
+        invoice_no: saved.invoice_no,
+        total: saved.total,
+        paid: saved.paid,
+        due: saved.due,
+        payment_status: saved.payment_status
+      });
+    } else if (k === 'pos-payment') {
+      const saleId = String(b.sale_id || b.id || '').trim();
+      const requestId = String(b.request_id || '').trim();
+      const method = String(b.method || '').trim().toUpperCase();
+      const amountText = String(b.amount ?? '').trim();
+
+      if (!saleId) return J({ error: 'Sale ID is required' }, 400);
+      if (!/^[A-Za-z0-9_-]{8,80}$/.test(requestId)) {
+        return J({ error: 'Invalid payment request ID' }, 400);
+      }
+      if (!['CASH', 'UPI', 'CARD'].includes(method)) {
+        return J({ error: 'Payment method must be CASH, UPI or CARD' }, 400);
+      }
+      if (!/^\d+(?:\.\d{1,2})?$/.test(amountText)) {
+        return J({ error: 'Enter a valid amount with up to 2 decimal places' }, 400);
+      }
+
+      const amountPaise = Math.round(Number(amountText) * 100);
+      const amount = amountPaise / 100;
+
+      if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+        return J({ error: 'Payment must be at least 0.01' }, 400);
+      }
+
+      const reference = 'POS-PAYMENT-' + requestId;
+      const sale = await one(
+        "SELECT * FROM sales WHERE id=? AND source='POS'",
+        saleId
+      );
+
+      if (!sale) return J({ error: 'POS sale not found' }, 404);
+
+      const existing = await one(
+        'SELECT sale_id,amount,method FROM sale_payments WHERE reference=?',
+        reference
+      );
+
+      if (existing) {
+        if (
+          existing.sale_id !== saleId ||
+          Math.round(Number(existing.amount) * 100) !== amountPaise ||
+          existing.method !== method
+        ) {
+          return J({ error: 'Request ID already used with different payment details' }, 409);
+        }
+
+        const current = await one(
+          'SELECT id,invoice_no,total,paid,due,payment_status FROM sales WHERE id=?',
+          saleId
+        );
+
+        return J({ ok: 1, duplicate: true, sale: current });
+      }
+
+      if (sale.status !== 'COMPLETED') {
+        return J({ error: 'Payments are not allowed for cancelled or returned sales' }, 409);
+      }
+
+      const batch = [
+        q(
+          `INSERT INTO sale_payments(sale_id,amount,method,reference,created)
+           SELECT ?,?,?,?,?
+           WHERE ? <=
+             COALESCE(
+               (SELECT CAST(ROUND(total*100) AS INTEGER)
+                FROM sales WHERE id=? AND source='POS' AND status='COMPLETED'),0
+             )
+             - COALESCE(
+               (SELECT CAST(ROUND(SUM(amount)*100) AS INTEGER)
+                FROM sale_payments WHERE sale_id=?),0
+             )
+           AND NOT EXISTS (
+             SELECT 1 FROM sale_payments WHERE reference=?
+           )`,
+          saleId, amount, method, reference, now(),
+          amountPaise, saleId, saleId, reference
+        ),
+        q(
+          `UPDATE sales
+           SET paid = (
+                 SELECT CAST(ROUND(COALESCE(SUM(amount),0)*100) AS INTEGER)/100.0
+                 FROM sale_payments WHERE sale_id=?
+               ),
+               due = MAX(0,
+                 CAST(ROUND(total*100) AS INTEGER)/100.0 -
+                 (SELECT CAST(ROUND(COALESCE(SUM(amount),0)*100) AS INTEGER)/100.0
+                  FROM sale_payments WHERE sale_id=?)
+               ),
+               payment_status = CASE
+                 WHEN (SELECT COALESCE(SUM(CAST(ROUND(amount*100) AS INTEGER)),0)
+                       FROM sale_payments WHERE sale_id=?)
+                      >= CAST(ROUND(total*100) AS INTEGER)
+                   THEN 'PAID'
+                 WHEN (SELECT COALESCE(SUM(CAST(ROUND(amount*100) AS INTEGER)),0)
+                       FROM sale_payments WHERE sale_id=?) > 0
+                   THEN 'PARTIAL'
+                 ELSE 'UNPAID'
+               END
+           WHERE id=? AND source='POS'`,
+          saleId, saleId, saleId, saleId, saleId
+        )
+      ];
+
+      let result;
+
+      try {
+        result = await D.batch(batch);
+      } catch (e) {
+        const raced = await one(
+          'SELECT sale_id,amount,method FROM sale_payments WHERE reference=?',
+          reference
+        );
+
+        if (!raced) throw e;
+
+        if (
+          raced.sale_id !== saleId ||
+          Math.round(Number(raced.amount) * 100) !== amountPaise ||
+          raced.method !== method
+        ) {
+          return J({ error: 'Request ID already used with different payment details' }, 409);
+        }
+
+        const current = await one(
+          'SELECT id,invoice_no,total,paid,due,payment_status FROM sales WHERE id=?',
+          saleId
+        );
+
+        return J({ ok: 1, duplicate: true, sale: current });
+      }
+
+      if (!(result[0]?.meta?.changes > 0)) {
+        return J({ error: 'Payment exceeds the outstanding balance or sale is unavailable' }, 409);
+      }
+
+      const updatedSale = await one(
+        'SELECT id,invoice_no,total,paid,due,payment_status FROM sales WHERE id=?',
+        saleId
+      );
+
+      return J({
+        ok: 1,
+        duplicate: false,
+        sale: updatedSale
+      });
+    } else if (k === 'product') {
       const v = [b.name, b.cat, b.emoji || '🎁', +b.retail, +b.mrp || +b.retail, +b.bulk || 0, +b.purchase || 0, b.gst == null ? 18 : +b.gst, +b.moq || 1, +b.stock || 0, b.hidden ? 1 : 0];
       if (b.id !== undefined && b.id !== null && b.id !== '') await run('UPDATE products SET name=?,cat=?,emoji=?,retail=?,mrp=?,bulk=?,purchase=?,gst=?,moq=?,stock=?,hidden=? WHERE id=?', ...v, b.id);
       else await run('INSERT INTO products(name,cat,emoji,retail,mrp,bulk,purchase,gst,moq,stock,hidden) VALUES(?,?,?,?,?,?,?,?,?,?,?)', ...v);
